@@ -11,7 +11,11 @@
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://hfpbygptxqxxtfjamygr.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_kM28l9L3wFpTddxOXGXCrA_fEavq2qk"
+      }
     }
   }
 }

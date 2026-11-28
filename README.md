@@ -97,3 +97,11 @@ Cette version de la CLI vise la base locale par défaut : préciser `--remote` p
    ```
 
 Une nouvelle build n'est nécessaire que lorsqu'un module natif est ajouté (Health Connect, notifications…).
+
+### APK autonome (base en ligne)
+
+Le profil `preview` d'`app/eas.json` embarque l'URL du projet en ligne et sa clé publique `sb_publishable_…` (publique par nature : la RLS protège les données). L'APK fonctionne sans le PC :
+
+```powershell
+cd app; npx eas-cli build --profile preview --platform android
+```
