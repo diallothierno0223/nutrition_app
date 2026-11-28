@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { Champ } from "@/components/champ";
 import { ChampDate } from "@/components/champ-date-heure";
@@ -20,20 +21,19 @@ export function SectionPesees({ pesees, onChange }: { pesees: Pesee[]; onChange:
   const [poids, setPoids] = useState("");
   const aujourdhui = journeeDe(new Date(), fuseauDuTelephone());
   const [date, setDate] = useState(aujourdhui);
-  const [message, setMessage] = useState<string | null>(null);
+  const { signalerErreur } = useBulle();
 
   async function ajouter() {
     const valeur = lireNombre(poids);
     if (valeur == null || valeur < POIDS_MIN_KG || valeur > POIDS_MAX_KG) {
-      return setMessage(`Poids entre ${POIDS_MIN_KG} et ${POIDS_MAX_KG} kg.`);
+      return signalerErreur(`Poids entre ${POIDS_MIN_KG} et ${POIDS_MAX_KG} kg.`);
     }
     try {
       await enregistrerPesee(date, valeur);
       setPoids("");
-      setMessage(null);
       onChange();
     } catch (e) {
-      setMessage(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
+      signalerErreur(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
     }
   }
 
@@ -42,7 +42,7 @@ export function SectionPesees({ pesees, onChange }: { pesees: Pesee[]; onChange:
       await supprimerPesee(id);
       onChange();
     } catch (e) {
-      setMessage(messageDEchec(e, "Suppression impossible. Vérifie ta connexion."));
+      signalerErreur(messageDEchec(e, "Suppression impossible. Vérifie ta connexion."));
     }
   }
 
@@ -59,7 +59,6 @@ export function SectionPesees({ pesees, onChange }: { pesees: Pesee[]; onChange:
         />
         <ChampDate style={styles.moitie} libelle="Date" placeholder="Choisir" valeur={date} onChange={setDate} max={aujourdhui} />
       </View>
-      {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
       <Bouton libelle="Ajouter la Pesée" variante="secondaire" onPress={ajouter} desactive={!poids.trim()} />
       {pesees.slice(0, 5).map((p) => (
         <View key={p.id} style={[styles.pesee, { borderTopColor: theme.bordure }]}>

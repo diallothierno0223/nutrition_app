@@ -5,6 +5,7 @@ import { Alert, StyleSheet } from "react-native";
 
 import { AjoutConstituant } from "@/components/ajout-constituant";
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { CarteConstituant } from "@/components/carte-constituant";
 import { Champ } from "@/components/champ";
@@ -32,7 +33,7 @@ export default function DetailRepas() {
   const [repas, setRepas] = useState<RepasDetaille | null | undefined>(undefined);
   const [precision, setPrecision] = useState("");
   const [relance, setRelance] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const { signalerErreur } = useBulle();
   const [adressePhoto, setAdressePhoto] = useState<string | null>(null);
 
   // Un échec de rechargement (réseau) garde le Repas affiché au lieu de le dire introuvable.
@@ -46,10 +47,10 @@ export default function DetailRepas() {
         },
         () => {
           setRepas((actuel) => actuel ?? null);
-          setMessage("Impossible de recharger le Repas. Vérifie ta connexion.");
+          signalerErreur("Impossible de recharger le Repas. Vérifie ta connexion.");
         },
       ),
-    [id],
+    [id, signalerErreur],
   );
   useEffect(() => {
     charger();
@@ -69,13 +70,13 @@ export default function DetailRepas() {
 
   async function relancer() {
     setRelance(true);
-    setMessage(null);
     try {
-      const { reussie } = await relancerAvecPrecision(id, precision);
-      if (!reussie) setMessage("L'analyse a échoué, réessaie plus tard.");
+      const { reussie, horsLigne, erreur } = await relancerAvecPrecision(id, precision);
+      if (horsLigne) signalerErreur("Pas de réseau : relance l'analyse une fois connecté.");
+      else if (!reussie) signalerErreur(erreur ?? "L'analyse a échoué, réessaie plus tard.");
       await charger();
     } catch {
-      setMessage("Relance impossible. Vérifie ta connexion.");
+      signalerErreur("Relance impossible. Vérifie ta connexion.");
     } finally {
       setRelance(false);
     }
@@ -90,7 +91,7 @@ export default function DetailRepas() {
         onPress: () =>
           supprimerRepas(aSupprimer).then(
             () => router.back(),
-            () => setMessage("Suppression impossible. Vérifie ta connexion."),
+            () => signalerErreur("Suppression impossible. Vérifie ta connexion."),
           ),
       },
     ]);
@@ -183,7 +184,6 @@ export default function DetailRepas() {
           onPress={relancer}
           enCours={relance}
         />
-        {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
       </Carte>
 
       <Carte titre="Moment du Repas">

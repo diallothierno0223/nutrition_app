@@ -102,7 +102,6 @@ export default function DetailPlat() {
           value={precision}
           onChangeText={setPrecision}
         />
-        {reutilisation.erreur && <ThemedText themeColor="textSecondary">{reutilisation.erreur}</ThemedText>}
         <Bouton libelle="Enregistrer ce Repas" onPress={enregistrerLeRepas} enCours={reutilisation.envoi} />
       </Carte>
 
@@ -133,7 +132,6 @@ export default function DetailPlat() {
             </View>
           </>
         )}
-        {gestion.erreur && <ThemedText themeColor="textSecondary">{gestion.erreur}</ThemedText>}
       </Carte>
     </Ecran>
   );

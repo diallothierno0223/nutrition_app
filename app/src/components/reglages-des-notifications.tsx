@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { ChampHeure } from "@/components/champ-date-heure";
 import { Interrupteur } from "@/components/interrupteur";
@@ -25,21 +26,21 @@ import {
 /** Heure et activation de chaque notification ; l'enregistrement reprogramme tout. */
 export function ReglagesDesNotifications() {
   const [reglages, setReglages] = useState<Reglages | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const { envoi, erreur, envoyer } = useEnvoi();
+  const [chargementEchoue, setChargementEchoue] = useState(false);
+  const { signalerErreur, signalerInfo } = useBulle();
+  const { envoi, envoyer } = useEnvoi();
 
   const [etat, setEtat] = useState<EtatDesNotifications | null>(null);
 
   useEffect(() => {
-    chargerReglagesDesNotifications().then(setReglages, () => setMessage("La base ne répond pas."));
+    chargerReglagesDesNotifications().then(setReglages, () => setChargementEchoue(true));
     etatDesNotifications().then(setEtat, () => undefined);
   }, []);
 
-  if (!reglages) return message ? <ThemedText themeColor="textSecondary">{message}</ThemedText> : null;
+  if (!reglages) return chargementEchoue ? <ThemedText themeColor="textSecondary">La base ne répond pas.</ThemedText> : null;
 
   async function enregistrer() {
     if (!reglages) return;
-    setMessage(null);
     if (await envoyer(() => enregistrerReglagesDesNotifications(reglages))) {
       // Enregistrer ses réglages vaut accord : la permission est redemandée si elle avait été refusée.
       await rafraichirNotifications(undefined, { demander: true });
@@ -53,12 +54,13 @@ export function ReglagesDesNotifications() {
 
   async function tester(delaiSecondes: number, annonce: string) {
     const envoyee = await envoyerNotificationDeTest(delaiSecondes);
-    setMessage(envoyee ? annonce : "Notifications refusées : autorise-les dans les paramètres Android de l'app.");
+    if (envoyee) signalerInfo(annonce);
+    else signalerErreur("Notifications refusées : autorise-les dans les paramètres Android de l'app.");
     await actualiserEtat();
   }
 
   async function heureExacte() {
-    await autoriserAlarmesExactes().catch(() => setMessage("Cette build ne déclare pas les alarmes exactes : il faut une nouvelle build."));
+    await autoriserAlarmesExactes().catch(() => signalerErreur("Cette build ne déclare pas les alarmes exactes : il faut une nouvelle build."));
     await rafraichirNotifications();
     await actualiserEtat();
   }
@@ -85,7 +87,6 @@ export function ReglagesDesNotifications() {
             />
           </View>
         ))}
-        {(erreur ?? message) && <ThemedText themeColor="textSecondary">{erreur ?? message}</ThemedText>}
         <Bouton libelle="Enregistrer les notifications" onPress={enregistrer} enCours={envoi} />
       </Carte>
 

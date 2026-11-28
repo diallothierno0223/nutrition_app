@@ -15,7 +15,7 @@ export function CarteRecette({ recette, actions }: { recette: RecetteEnregistree
   const theme = useTheme();
   const [ouverte, setOuverte] = useState(false);
   const [aRefaire, setARefaire] = useState(recette.a_refaire);
-  const { envoi, erreur, envoyer } = useEnvoi();
+  const { envoi, envoyer } = useEnvoi();
 
   async function basculer() {
     const voulu = !aRefaire;
@@ -79,7 +79,6 @@ export function CarteRecette({ recette, actions }: { recette: RecetteEnregistree
             )}
             {actions}
           </View>
-          {erreur && <ThemedText themeColor="textSecondary">{erreur}</ThemedText>}
         </>
       )}
     </View>

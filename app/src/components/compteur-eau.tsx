@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { BarreDeJauge } from "@/components/barre-de-jauge";
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
@@ -19,17 +20,16 @@ export function CompteurEau({
   objectifMl: number | null;
   onChange: () => void;
 }) {
-  const [message, setMessage] = useState<string | null>(null);
+  const { signalerErreur } = useBulle();
   const [envoi, setEnvoi] = useState(false);
 
   async function agir(action: () => Promise<unknown>) {
     setEnvoi(true);
-    setMessage(null);
     try {
       await action();
       onChange();
     } catch {
-      setMessage("Action impossible. Vérifie ta connexion.");
+      signalerErreur("Action impossible. Vérifie ta connexion.");
     } finally {
       setEnvoi(false);
     }
@@ -57,7 +57,6 @@ export function CompteurEau({
           desactive={envoi || totalMl === 0}
         />
       </View>
-      {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
     </Carte>
   );
 }

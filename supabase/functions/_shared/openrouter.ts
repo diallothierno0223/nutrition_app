@@ -79,6 +79,39 @@ export function corpsDeRequete(d: DemandeOpenRouter): unknown {
   };
 }
 
+/**
+ * Échec de l'IA. `message` : le détail, enregistré sur le Repas et dans les journaux. `raison` : la cause en clair,
+ * sans texte du fournisseur, que les Edge Functions renvoient à l'app pour l'afficher.
+ */
+export class EchecIA extends Error {
+  readonly raison: string;
+  constructor(message: string, raison?: string) {
+    super(message);
+    this.name = "EchecIA";
+    this.raison = raison ?? message.charAt(0).toLowerCase() + message.slice(1).replace(/\.$/, "");
+  }
+}
+
+/** La cause d'un refus d'OpenRouter, d'après son statut HTTP. */
+function raisonDuStatut(statut: number): string {
+  if (statut === 402) return "crédit OpenRouter épuisé, recharge-le sur openrouter.ai";
+  if (statut === 401 || statut === 403) return "clé OpenRouter refusée";
+  if (statut === 429) return "trop de demandes en peu de temps, réessaie dans une minute";
+  if (statut === 408 || statut >= 500) return "les modèles d'IA sont indisponibles pour le moment";
+  return `les modèles d'IA ont refusé la demande (${statut})`;
+}
+
+/** La raison à montrer à l'utilisateur, ou null pour une erreur interne (base, code) dont le détail ne le concerne pas. */
+export function raisonPourLUtilisateur(e: unknown): string | null {
+  return e instanceof EchecIA ? e.raison : null;
+}
+
+/** Le message d'échec renvoyé à l'app : « L'analyse a échoué : crédit OpenRouter épuisé… ». */
+export function messageDEchecIA(action: string, e: unknown): string {
+  const raison = raisonPourLUtilisateur(e);
+  return raison ? `${action} a échoué : ${raison}.` : `${action} a échoué, réessaie plus tard.`;
+}
+
 type Choix = {
   finish_reason?: string;
   message?: { content?: string | { type?: string; text?: string }[] | null; refusal?: string | null };
@@ -92,16 +125,16 @@ export function lireReponse(corps: unknown): ReponseOpenRouter {
   const c = corps as { model?: string; usage?: ReponseOpenRouter["usage"]; choices?: Choix[] };
   const choix = c.choices?.[0];
   const message = choix?.message;
-  if (message?.refusal) throw new Error(`Le modèle a refusé de répondre (${message.refusal}).`);
+  if (message?.refusal) throw new EchecIA(`Le modèle a refusé de répondre (${message.refusal}).`, "le modèle a refusé de répondre");
   const contenu = message?.content;
   const texte = Array.isArray(contenu) ? contenu.map((p) => p.text ?? "").join("") : contenu;
-  if (!texte) throw new Error("Le modèle a renvoyé une réponse vide.");
-  if (choix?.finish_reason === "length") throw new Error("Réponse coupée par la limite de longueur.");
+  if (!texte) throw new EchecIA("Le modèle a renvoyé une réponse vide.");
+  if (choix?.finish_reason === "length") throw new EchecIA("Réponse coupée par la limite de longueur.");
   let json: unknown;
   try {
     json = JSON.parse(texte);
   } catch {
-    throw new Error("Le modèle n'a pas répondu en JSON.");
+    throw new EchecIA("Le modèle n'a pas répondu en JSON.");
   }
   return { json, modele: c.model ?? "inconnu", usage: c.usage ?? null };
 }
@@ -122,13 +155,13 @@ export async function appelerOpenRouter(d: DemandeOpenRouter, envoyer: typeof fe
       signal: AbortSignal.timeout(d.delaiMs),
     });
   } catch (e) {
-    if (e instanceof Error && e.name === "TimeoutError") throw new Error(`Aucune réponse en ${d.delaiMs / 1000} s.`);
+    if (e instanceof Error && e.name === "TimeoutError") throw new EchecIA(`Aucune réponse en ${d.delaiMs / 1000} s.`);
     throw e;
   }
   if (!reponse.ok) {
     // Toute la liste de modèles a échoué : OpenRouter renvoie l'erreur du dernier. Le détail va dans les journaux.
     console.error(`OpenRouter ${reponse.status} :`, (await reponse.text()).slice(0, 1000));
-    throw new Error(`Aucun modèle n'a pu répondre (${reponse.status}).`);
+    throw new EchecIA(`Aucun modèle n'a pu répondre (${reponse.status}).`, raisonDuStatut(reponse.status));
   }
   const lue = lireReponse(await reponse.json());
   console.info(`OpenRouter : ${d.nomDuSchema} par ${lue.modele}`, JSON.stringify(lue.usage));

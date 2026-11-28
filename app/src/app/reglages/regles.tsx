@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { Champ } from "@/components/champ";
 import { ChampDate } from "@/components/champ-date-heure";
@@ -36,11 +37,18 @@ export default function Regles() {
   const [regles, setRegles] = useState<Regle[] | null>(null);
   const [brouillon, setBrouillon] = useState<Brouillon>(nouveauBrouillon);
   const [voirArchivees, setVoirArchivees] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [chargementEchoue, setChargementEchoue] = useState(false);
+  const { signalerErreur } = useBulle();
   const [envoi, setEnvoi] = useState(false);
 
   const charger = useCallback(() => {
-    listerRegles().then(setRegles, () => setMessage("Impossible de charger les Règles du médecin."));
+    listerRegles().then(
+      (lues) => {
+        setRegles(lues);
+        setChargementEchoue(false);
+      },
+      () => setChargementEchoue(true),
+    );
   }, []);
   useFocusEffect(charger);
 
@@ -51,10 +59,9 @@ export default function Regles() {
       if (id) await modifierRegle(id, regle);
       else await ajouterRegle(regle);
       setBrouillon(nouveauBrouillon());
-      setMessage(null);
       charger();
     } catch (e) {
-      setMessage(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
+      signalerErreur(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
     } finally {
       setEnvoi(false);
     }
@@ -65,7 +72,7 @@ export default function Regles() {
       await archiverRegle(regle.id, regle.archivee_le === null);
       charger();
     } catch (e) {
-      setMessage(messageDEchec(e, "Action impossible. Vérifie ta connexion."));
+      signalerErreur(messageDEchec(e, "Action impossible. Vérifie ta connexion."));
     }
   }
 
@@ -103,7 +110,6 @@ export default function Regles() {
           max={journeeDe(new Date(), fuseauDuTelephone())}
           onChange={(date_consultation) => setBrouillon({ ...brouillon, date_consultation })}
         />
-        {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
         <Bouton
           libelle={brouillon.id ? "Enregistrer la modification" : "Ajouter la consigne"}
           onPress={enregistrer}
@@ -116,6 +122,9 @@ export default function Regles() {
       </Carte>
 
       <Carte titre="Consignes actives">
+        {chargementEchoue && (
+          <ThemedText themeColor="textSecondary">Impossible de charger les Règles du médecin. Vérifie ta connexion.</ThemedText>
+        )}
         {regles && actives.length === 0 && <ThemedText themeColor="textSecondary">Aucune consigne active.</ThemedText>}
         {actives.map((r) => (
           <CarteRegle

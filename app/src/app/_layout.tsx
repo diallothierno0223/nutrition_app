@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 
 import { FournisseurSession, useSession } from "@/auth/session";
+import { FournisseurDeBulle } from "@/components/bulle";
 import {
   configurerNotifications,
   rafraichirNotifications,
@@ -66,7 +67,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <FournisseurSession>
-        <Navigation />
+        <FournisseurDeBulle>
+          <Navigation />
+        </FournisseurDeBulle>
       </FournisseurSession>
     </ThemeProvider>
   );

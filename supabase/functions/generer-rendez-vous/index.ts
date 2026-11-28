@@ -24,6 +24,7 @@ import {
 } from "../../../noyau/index.ts";
 import { cleSecrete, clesSecretes } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement } from "../_shared/ia.ts";
+import { messageDEchecIA } from "../_shared/openrouter.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
 const COLONNES_NUTRIMENTS = NUTRIMENTS.join(", ");
@@ -218,6 +219,6 @@ Deno.serve(async (requete) => {
     return Response.json(resultat);
   } catch (e) {
     console.error("generer-rendez-vous :", e instanceof Error ? e.message : String(e));
-    return Response.json({ erreur: "La génération a échoué, réessaie plus tard." }, { status: 502 });
+    return Response.json({ erreur: messageDEchecIA("La génération", e) }, { status: 502 });
   }
 });

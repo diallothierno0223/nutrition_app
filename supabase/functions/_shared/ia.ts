@@ -27,7 +27,7 @@ import {
   type TypeDeRepas,
 } from "../../../noyau/index.ts";
 import { preparerMessages } from "./consignes.ts";
-import { appelerOpenRouter, enBase64 } from "./openrouter.ts";
+import { EchecIA, appelerOpenRouter, enBase64 } from "./openrouter.ts";
 
 /** Une photo de l'assiette, relue dans le stockage côté serveur. */
 export type PhotoDuRepas = { typeMime: string; octets: Uint8Array };
@@ -100,7 +100,7 @@ export function iaDepuisEnvironnement(): IA {
   if (mode === "factice") return iaFactice;
   if (mode === "openrouter") {
     const cle = Deno.env.get("OPENROUTER_API_KEY");
-    if (!cle) throw new Error("OPENROUTER_API_KEY manquante");
+    if (!cle) throw new EchecIA("OPENROUTER_API_KEY manquante", "l'IA n'est pas configurée sur le serveur (clé OpenRouter manquante)");
     return iaOpenRouter(cle, {
       analyse: listeDeModeles(Deno.env.get("OPENROUTER_MODELES_ANALYSE"), MODELES_PAR_DEFAUT.analyse),
       redaction: listeDeModeles(Deno.env.get("OPENROUTER_MODELES_REDACTION"), MODELES_PAR_DEFAUT.redaction),
@@ -328,21 +328,32 @@ type AppelModele = (
   photo?: PhotoDuRepas | null,
 ) => Promise<unknown>;
 
+/** Une réponse que le noyau refuse (format, nombres demandés, variété) devient un échec de l'IA, à la raison claire. */
+function reponseLue<T>(lire: () => T): T {
+  try {
+    return lire();
+  } catch (e) {
+    throw new EchecIA(e instanceof Error ? e.message : String(e), "la réponse de l'IA n'était pas exploitable, réessaie");
+  }
+}
+
 /** Les trois opérations, quel que soit le fournisseur : consignes de `prompts/`, puis lecture défensive du noyau. */
 function iaAvec(appeler: AppelModele): IA {
   return {
     async analyserRepas(demande) {
       const messages = await preparerMessages("analyse-repas", valeursAnalyse(demande));
-      return lireAnalyseRepas(await appeler("analyse", messages, "analyse_repas", SCHEMA_ANALYSE, demande.photo));
+      const brut = await appeler("analyse", messages, "analyse_repas", SCHEMA_ANALYSE, demande.photo);
+      return reponseLue(() => lireAnalyseRepas(brut));
     },
     async estimerObjectifs(demande) {
       const messages = await preparerMessages("estimation-objectifs", valeursEstimation(demande));
-      return lireEstimationObjectifs(await appeler("redaction", messages, "estimation_objectifs", SCHEMA_ESTIMATION));
+      const brut = await appeler("redaction", messages, "estimation_objectifs", SCHEMA_ESTIMATION);
+      return reponseLue(() => lireEstimationObjectifs(brut));
     },
     async genererRendezVous(demande) {
       const messages = await preparerMessages("rendez-vous-du-samedi", valeursRendezVous(demande));
       const brut = await appeler("redaction", messages, "rendez_vous", SCHEMA_RENDEZ_VOUS);
-      return lireRendezVous(brut, demande.reglages, demande.interdites);
+      return reponseLue(() => lireRendezVous(brut, demande.reglages, demande.interdites));
     },
   };
 }

@@ -2,6 +2,7 @@
 import { NUTRIMENTS, type CategorieDeRecette, type Constituant, type ReglagesDuSamedi } from "@noyau";
 
 import { fuseauDuTelephone } from "@/donnees/repas";
+import { leverErreurDeFonction } from "@/lib/fonctions";
 import { supabase } from "@/lib/supabase";
 import { ingredientsAvecEnvois } from "@/synchro/projection";
 import { envoisEnFile, lectureEnCache } from "@/synchro/synchro";
@@ -61,7 +62,7 @@ export async function genererRendezVous(force = false): Promise<{ rendez_vous_id
   const { data, error } = await supabase.functions.invoke("generer-rendez-vous", {
     body: { force, fuseau: fuseauDuTelephone() },
   });
-  if (error) throw error;
+  if (error) await leverErreurDeFonction(error);
   return data;
 }
 

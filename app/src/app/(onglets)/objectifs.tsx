@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { Champ } from "@/components/champ";
 import { Ecran } from "@/components/ecran";
@@ -57,8 +58,8 @@ type Etat = {
 export default function Objectifs() {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [proposition, setProposition] = useState<ResultatEstimation | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [messageEstimation, setMessageEstimation] = useState<string | null>(null);
+  const [chargementEchoue, setChargementEchoue] = useState(false);
+  const { signalerErreur, signalerInfo } = useBulle();
   const [estimationEnCours, setEstimationEnCours] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
@@ -67,7 +68,7 @@ export default function Objectifs() {
     Promise.all([chargerObjectifs(), chargerObjectifEau(), datesDeModification()]).then(
       ([objectifs, eauMl, dates]) => {
         setProposition(null);
-        setMessageEstimation(null);
+        setChargementEchoue(false);
         setEtat({
           actuels: versSaisie(objectifs),
           saisie: versSaisie(objectifs),
@@ -76,19 +77,16 @@ export default function Objectifs() {
           sansObjectifs: dates.objectifs === null,
         });
       },
-      () => setMessage("Impossible de charger tes données. Vérifie ta connexion."),
+      () => setChargementEchoue(true),
     );
   }, []);
   useFocusEffect(charger);
 
   async function estimer() {
     setEstimationEnCours(true);
-    setMessage(null);
-    setMessageEstimation(null);
     const resultat = await estimerObjectifs();
     setEstimationEnCours(false);
-    // Affiché sous le bouton d'estimation : en bas de la page, l'erreur passait inaperçue.
-    if ("erreur" in resultat) return setMessageEstimation(resultat.erreur);
+    if ("erreur" in resultat) return signalerErreur(resultat.erreur);
     setProposition(resultat);
     const proposee = Object.fromEntries(NUTRIMENTS.map((n) => [n, versTexte(resultat.estimation[n].valeur)])) as Saisie;
     setEtat((e) => e && { ...e, saisie: proposee });
@@ -97,18 +95,18 @@ export default function Objectifs() {
   async function appliquer() {
     if (!etat) return;
     const objectifs = depuisSaisie(etat.saisie);
-    if (!objectifs) return setMessage("Chaque Objectif doit être un nombre positif, ou rester vide.");
+    if (!objectifs) return signalerErreur("Chaque Objectif doit être un nombre positif, ou rester vide.");
     const eauLitres = lireNombre(etat.eauLitres);
     if (eauLitres === undefined || (eauLitres !== null && (eauLitres <= 0 || eauLitres > 10))) {
-      return setMessage("L'objectif d'eau doit être entre 0 et 10 litres, ou rester vide.");
+      return signalerErreur("L'objectif d'eau doit être entre 0 et 10 litres, ou rester vide.");
     }
     setEnvoi(true);
     try {
       await enregistrerObjectifs(objectifs, eauLitres === null ? null : Math.round(eauLitres * 1000));
-      setMessage("Objectifs appliqués.");
+      signalerInfo("Objectifs appliqués.");
       charger();
     } catch (e) {
-      setMessage(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
+      signalerErreur(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
     } finally {
       setEnvoi(false);
     }
@@ -117,7 +115,9 @@ export default function Objectifs() {
   if (!etat) {
     return (
       <Ecran titre="Objectifs">
-        {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
+        {chargementEchoue && (
+          <ThemedText themeColor="textSecondary">Impossible de charger tes données. Vérifie ta connexion.</ThemedText>
+        )}
       </Ecran>
     );
   }
@@ -145,7 +145,6 @@ export default function Objectifs() {
           onPress={estimer}
           enCours={estimationEnCours}
         />
-        {messageEstimation && <ThemedText themeColor="textSecondary">{messageEstimation}</ThemedText>}
         {gardeFou && (
           <ThemedText type="small" themeColor="textSecondary">
             Repère de la formule : {formaterNombre(gardeFou.calories, 0)} kcal. Écart de la proposition :{" "}
@@ -174,7 +173,6 @@ export default function Objectifs() {
                 value={etat.saisie[n]}
                 onChangeText={(texte) => {
                   setEtat({ ...etat, saisie: { ...etat.saisie, [n]: texte } });
-                  setMessage(null);
                 }}
               />
             </View>
@@ -200,12 +198,10 @@ export default function Objectifs() {
             value={etat.eauLitres}
             onChangeText={(eauLitres) => {
               setEtat({ ...etat, eauLitres });
-              setMessage(null);
             }}
           />
         </View>
 
-        {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
         <Bouton libelle={proposition ? "Appliquer la proposition" : "Appliquer"} onPress={appliquer} enCours={envoi} />
         {proposition && <Bouton libelle="Écarter la proposition" variante="discret" onPress={charger} />}
       </Carte>

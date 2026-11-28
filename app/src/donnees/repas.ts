@@ -4,6 +4,7 @@ import { randomUUID } from "expo-crypto";
 import { NUTRIMENTS, journeeDe, typeDeRepas, type Constituant, type TypeDeRepas } from "@noyau";
 
 import { conserverPhotoEnAttente, deposerPhoto, retirerPhoto, type PhotoChoisie } from "@/donnees/photos";
+import { messageDeLaFonction } from "@/lib/fonctions";
 import { supabase } from "@/lib/supabase";
 import { repasEnFile, repasEnFileDuJour, type RepasEnFile } from "@/synchro/projection";
 import { estErreurReseau } from "@/synchro/reseau";
@@ -43,14 +44,15 @@ export function fuseauDuTelephone(): string {
 
 /**
  * Crée le Repas (description, ou photo avec une note) puis demande son analyse.
- * Renvoie son identifiant, même si l'analyse échoue. Sans réseau, le Repas devient un Repas en attente (ticket 18),
- * photo comprise : il est envoyé et analysé automatiquement au retour du réseau.
+ * Renvoie son identifiant, même si l'analyse échoue (avec alors le message d'échec à afficher). Sans réseau,
+ * le Repas devient un Repas en attente (ticket 18), photo comprise : il est envoyé et analysé automatiquement au
+ * retour du réseau.
  */
 export async function saisirRepas(
   description: string,
   photo: PhotoChoisie | null = null,
   maintenant = new Date(),
-): Promise<string> {
+): Promise<{ id: string; erreurDAnalyse: string | null }> {
   const fuseau = fuseauDuTelephone();
   const id = randomUUID();
   const moment = {
@@ -80,22 +82,28 @@ export async function saisirRepas(
     // Le Repas en attente reprend tout (même identifiant) et ne crée pas de doublon.
     const photoLocale = photo ? await conserverPhotoEnAttente(photo, id) : null;
     await envoyer({ type: "repas_en_attente", id, description: description.trim(), photoLocale, ...moment });
-    return id;
+    return { id, erreurDAnalyse: null };
   }
 
-  const { reussie, horsLigne } = await analyserRepas(id);
+  const { reussie, horsLigne, erreur } = await analyserRepas(id);
   // Le réseau a lâché entre l'enregistrement et l'analyse : l'analyse est mise en file, elle partira toute seule.
   if (!reussie && horsLigne) {
     await envoyer({ type: "repas_en_attente", id, description: description.trim(), photoLocale: null, ...moment });
   }
-  return id;
+  return { id, erreurDAnalyse: reussie || horsLigne ? null : (erreur ?? "L'analyse a échoué, réessaie plus tard.") };
 }
 
-/** Lance (ou relance) l'analyse. En cas d'échec, le Repas reste en attente et la raison est notée dessus. */
-export async function analyserRepas(repasId: string): Promise<{ reussie: boolean; horsLigne: boolean }> {
+type ResultatDAnalyse = { reussie: boolean; horsLigne: boolean; erreur: string | null };
+
+/**
+ * Lance (ou relance) l'analyse. En cas d'échec, le Repas reste en attente et la raison est notée dessus ; `erreur`
+ * est le message de la fonction à afficher (« L'analyse a échoué : crédit OpenRouter épuisé… »), s'il y en a un.
+ */
+export async function analyserRepas(repasId: string): Promise<ResultatDAnalyse> {
   const { error } = await supabase.functions.invoke("analyser-repas", { body: { repas_id: repasId } });
-  if (error) console.warn("analyser-repas :", error.message);
-  return { reussie: !error, horsLigne: estErreurReseau(error) };
+  if (!error) return { reussie: true, horsLigne: false, erreur: null };
+  console.warn("analyser-repas :", error.message);
+  return { reussie: false, horsLigne: estErreurReseau(error), erreur: await messageDeLaFonction(error) };
 }
 
 const COLONNES_REPAS =
@@ -139,7 +147,7 @@ export async function ajouterConstituant(repasId: string, nouveau: Constituant):
 }
 
 /** Enregistre la précision puis relance l'analyse : Constituants et Commentaire sont régénérés. */
-export async function relancerAvecPrecision(repasId: string, precision: string): Promise<{ reussie: boolean }> {
+export async function relancerAvecPrecision(repasId: string, precision: string): Promise<ResultatDAnalyse> {
   const { error } = await supabase
     .from("repas")
     .update({ precision: precision.trim() || null })

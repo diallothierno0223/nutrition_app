@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { ContenuRendezVous } from "@/components/contenu-rendez-vous";
 import { Ecran } from "@/components/ecran";
@@ -11,20 +12,23 @@ import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
 import { fuseauDuTelephone } from "@/donnees/repas";
 import { dernierRendezVous, genererRendezVous, type RendezVous } from "@/donnees/samedi";
+import { messageDEchec } from "@/synchro/reseau";
 import { rendezVousManquant, samediDeReference } from "@noyau";
 
 export default function Samedi() {
   const [rendezVous, setRendezVous] = useState<RendezVous | null | undefined>(undefined);
   const [generation, setGeneration] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [chargementEchoue, setChargementEchoue] = useState(false);
+  const { signalerErreur } = useBulle();
 
   const charger = useCallback(async () => {
     try {
       const dernier = await dernierRendezVous();
       setRendezVous(dernier);
+      setChargementEchoue(false);
       return dernier;
     } catch {
-      setMessage("La base ne répond pas.");
+      setChargementEchoue(true);
       return undefined;
     }
   }, []);
@@ -57,12 +61,11 @@ export default function Samedi() {
     if (enCours.current) return;
     enCours.current = true;
     setGeneration(true);
-    setMessage(null);
     try {
       await genererRendezVous(force);
       await charger();
-    } catch {
-      setMessage("La génération a échoué. Vérifie ta connexion et réessaie.");
+    } catch (e) {
+      signalerErreur(messageDEchec(e, "La génération a échoué. Vérifie ta connexion et réessaie."));
     } finally {
       enCours.current = false;
       setGeneration(false);
@@ -82,7 +85,7 @@ export default function Samedi() {
 
   return (
     <Ecran titre="Rendez-vous du samedi">
-      {(generation || message) && (
+      {(generation || chargementEchoue) && (
         <Carte>
           {generation && (
             <View style={styles.progression}>
@@ -92,7 +95,7 @@ export default function Samedi() {
               </ThemedText>
             </View>
           )}
-          {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
+          {chargementEchoue && <ThemedText themeColor="textSecondary">La base ne répond pas.</ThemedText>}
         </Carte>
       )}
 

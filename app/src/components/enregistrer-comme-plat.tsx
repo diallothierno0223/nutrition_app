@@ -24,7 +24,7 @@ export function EnregistrerCommePlat({
 }) {
   const [nom, setNom] = useState<string | null>(null);
   const [enregistre, setEnregistre] = useState(false);
-  const { envoi, erreur, envoyer } = useEnvoi("Enregistrement impossible. Vérifie ta connexion.");
+  const { envoi, envoyer } = useEnvoi("Enregistrement impossible. Vérifie ta connexion.");
 
   async function enregistrer() {
     const choisi = nom?.trim();
@@ -41,7 +41,6 @@ export function EnregistrerCommePlat({
   return (
     <View style={styles.bloc}>
       <Champ libelle="Nom du Plat" placeholder="ex. Mafé du dimanche" value={nom} onChangeText={setNom} />
-      {erreur && <ThemedText themeColor="textSecondary">{erreur}</ThemedText>}
       <View style={styles.actions}>
         <Bouton libelle="Enregistrer" variante="secondaire" onPress={enregistrer} desactive={!nom.trim()} enCours={envoi} />
         <Bouton libelle="Annuler" variante="discret" onPress={() => setNom(null)} desactive={envoi} />

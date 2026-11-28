@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
@@ -23,8 +24,8 @@ const EXPLICATIONS: Record<EtatDeSante, string> = {
 /** Connexion à Health Connect : état, autorisation, import des Pesées à la demande. */
 export function SanteConnectee() {
   const [etat, setEtat] = useState<EtatDeSante | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const { envoi, erreur, envoyer } = useEnvoi("Health Connect ne répond pas.");
+  const { signalerInfo } = useBulle();
+  const { envoi, envoyer } = useEnvoi("Health Connect ne répond pas.");
 
   useEffect(() => {
     etatDeSante().then(setEtat);
@@ -51,7 +52,7 @@ export function SanteConnectee() {
             onPress={() =>
               envoyer(async () => {
                 const nombre = await importerPesees();
-                setMessage(nombre === 0 ? "Aucune nouvelle Pesée." : `${nombre} Pesée${nombre > 1 ? "s" : ""} ajoutée${nombre > 1 ? "s" : ""}.`);
+                signalerInfo(nombre === 0 ? "Aucune nouvelle Pesée." : `${nombre} Pesée${nombre > 1 ? "s" : ""} ajoutée${nombre > 1 ? "s" : ""}.`);
               })
             }
             enCours={envoi}
@@ -61,7 +62,6 @@ export function SanteConnectee() {
           <Bouton libelle="Réglages Health Connect" variante="secondaire" onPress={ouvrirReglagesHealthConnect} />
         )}
       </View>
-      {(erreur ?? message) && <ThemedText themeColor="textSecondary">{erreur ?? message}</ThemedText>}
     </Carte>
   );
 }

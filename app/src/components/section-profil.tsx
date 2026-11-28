@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { Champ, LibelleDeChamp } from "@/components/champ";
 import { ChampDate } from "@/components/champ-date-heure";
@@ -57,23 +58,22 @@ function depuisSaisie(s: Saisie): Profil | string {
 export function SectionProfil({ profil, onEnregistre }: { profil: Profil; onEnregistre: () => void }) {
   const aujourdhui = journeeDe(new Date(), fuseauDuTelephone());
   const [saisie, setSaisie] = useState(() => versSaisie(profil));
-  const [message, setMessage] = useState<string | null>(null);
+  const { signalerErreur, signalerInfo } = useBulle();
   const [envoi, setEnvoi] = useState(false);
   const modifier = (changement: Partial<Saisie>) => {
     setSaisie({ ...saisie, ...changement });
-    setMessage(null);
   };
 
   async function enregistrer() {
     const resultat = depuisSaisie(saisie);
-    if (typeof resultat === "string") return setMessage(resultat);
+    if (typeof resultat === "string") return signalerErreur(resultat);
     setEnvoi(true);
     try {
       await enregistrerProfil(resultat, fuseauDuTelephone());
-      setMessage("Profil enregistré.");
+      signalerInfo("Profil enregistré.");
       onEnregistre();
     } catch (e) {
-      setMessage(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
+      signalerErreur(messageDEchec(e, "Enregistrement impossible. Vérifie ta connexion."));
     } finally {
       setEnvoi(false);
     }
@@ -143,7 +143,6 @@ export function SectionProfil({ profil, onEnregistre }: { profil: Profil; onEnre
           />
         </View>
       </View>
-      {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
       <Bouton libelle="Enregistrer le Profil" onPress={enregistrer} enCours={envoi} />
     </Carte>
   );

@@ -1,3 +1,5 @@
+import { EchecDeFonction } from "../lib/fonctions";
+
 // Distinguer « pas de réseau » (on garde l'action en file et on réessaiera) d'un refus du serveur.
 
 const MESSAGES_RESEAU = /network request failed|network request timed out|failed to fetch|fetch failed|networkerror|network error|load failed/i;
@@ -29,7 +31,10 @@ export async function refuserHorsLigne<T>(quoi: string, modifier: () => Promise<
   }
 }
 
-/** Le message à afficher après un échec : celui d'un refus hors ligne, sinon le message prévu par l'écran. */
+/**
+ * Le message à afficher après un échec : celui d'un refus hors ligne ou d'une Edge Function (qui dit pourquoi),
+ * sinon le message prévu par l'écran.
+ */
 export function messageDEchec(erreur: unknown, parDefaut: string): string {
-  return erreur instanceof HorsLigne ? erreur.message : parDefaut;
+  return erreur instanceof HorsLigne || erreur instanceof EchecDeFonction ? erreur.message : parDefaut;
 }

@@ -4,6 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { ageA, besoinEnergetique, ecartAvecGardeFou, journeeDe, type ProfilCorporel } from "../../../noyau/index.ts";
 import { clePublique } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement } from "../_shared/ia.ts";
+import { messageDEchecIA } from "../_shared/openrouter.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
 Deno.serve(async (requete) => {
@@ -78,6 +79,6 @@ Deno.serve(async (requete) => {
     });
   } catch (e) {
     console.error("estimer-objectifs (IA) :", e instanceof Error ? e.message : String(e));
-    return Response.json({ erreur: "L'estimation a échoué, réessaie plus tard." }, { status: 502 });
+    return Response.json({ erreur: messageDEchecIA("L'estimation", e) }, { status: 502 });
   }
 });

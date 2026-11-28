@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { Champ } from "@/components/champ";
 import { ThemedText } from "@/components/themed-text";
@@ -33,13 +34,14 @@ function lire(saisie: Saisie): Reglages | null {
 /** Les nombres du Rendez-vous du samedi, appliqués à la prochaine génération. */
 export function ReglagesDuSamedi() {
   const [saisie, setSaisie] = useState<Saisie | null>(null);
-  const { envoi, erreur, envoyer } = useEnvoi();
-  const [message, setMessage] = useState<string | null>(null);
+  const { envoi, envoyer } = useEnvoi();
+  const [chargementEchoue, setChargementEchoue] = useState(false);
+  const { signalerInfo } = useBulle();
 
   useEffect(() => {
     chargerReglagesDuSamedi().then(
       (r) => setSaisie(Object.fromEntries(CHAMPS.map(({ cle }) => [cle, String(r[cle])])) as Saisie),
-      () => setMessage("La base ne répond pas."),
+      () => setChargementEchoue(true),
     );
   }, []);
 
@@ -47,11 +49,11 @@ export function ReglagesDuSamedi() {
 
   async function enregistrer() {
     if (reglages && (await envoyer(() => enregistrerReglagesDuSamedi(reglages)))) {
-      setMessage("Réglages enregistrés : ils serviront au prochain Rendez-vous.");
+      signalerInfo("Réglages enregistrés : ils serviront au prochain Rendez-vous.");
     }
   }
 
-  if (!saisie) return message ? <ThemedText themeColor="textSecondary">{message}</ThemedText> : null;
+  if (!saisie) return chargementEchoue ? <ThemedText themeColor="textSecondary">La base ne répond pas.</ThemedText> : null;
 
   return (
     <Carte titre="Nombres du Rendez-vous" detail="Appliqués à la prochaine génération">
@@ -66,13 +68,11 @@ export function ReglagesDuSamedi() {
             value={saisie[cle]}
             onChangeText={(texte) => {
               setSaisie({ ...saisie, [cle]: texte });
-              setMessage(null);
             }}
           />
         </View>
       ))}
       {!reglages && <ThemedText themeColor="textSecondary">Valeurs hors limites (au moins une portion par Recette).</ThemedText>}
-      {(erreur ?? message) && <ThemedText themeColor="textSecondary">{erreur ?? message}</ThemedText>}
       <Bouton libelle="Enregistrer" onPress={enregistrer} desactive={!reglages} enCours={envoi} />
     </Carte>
   );

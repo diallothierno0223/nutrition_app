@@ -5,7 +5,6 @@ import { Bouton } from "@/components/bouton";
 import { LibelleDeChamp } from "@/components/champ";
 import { ChampDate, ChampHeure } from "@/components/champ-date-heure";
 import { Puces } from "@/components/puces";
-import { ThemedText } from "@/components/themed-text";
 import { Spacing } from "@/constants/theme";
 import { deplacerRepas, fuseauDuTelephone, type Repas } from "@/donnees/repas";
 import { useEnvoi } from "@/hooks/use-envoi";
@@ -43,7 +42,7 @@ export function MomentDuRepas({ repas, onChange }: { repas: Repas; onChange: () 
   const [heure, setHeure] = useState(initial.heure);
   // Le Type suit l'heure saisie, jusqu'à ce qu'on le choisisse soi-même.
   const [typeChoisi, setTypeChoisi] = useState<TypeDeRepas | null>(null);
-  const { envoi, erreur, envoyer } = useEnvoi();
+  const { envoi, envoyer } = useEnvoi();
 
   const aujourdhui = journeeDe(new Date(), fuseauDuTelephone());
   const moment = lireMoment(date, heure);
@@ -71,7 +70,6 @@ export function MomentDuRepas({ repas, onChange }: { repas: Repas; onChange: () 
       </View>
       <LibelleDeChamp>Type de repas</LibelleDeChamp>
       <Puces options={TYPES_DE_REPAS} valeur={type} libelle={libelleDuTypeDeRepas} onChange={setTypeChoisi} />
-      {erreur && <ThemedText themeColor="textSecondary">{erreur}</ThemedText>}
       <View style={styles.ligne}>
         <Bouton libelle="Enregistrer" variante="secondaire" onPress={enregistrer} desactive={!moment} enCours={envoi} />
         <Bouton libelle="Annuler" variante="discret" onPress={() => setOuvert(false)} desactive={envoi} />

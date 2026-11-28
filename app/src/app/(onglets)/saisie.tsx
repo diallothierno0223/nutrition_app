@@ -5,11 +5,11 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { Champ } from "@/components/champ";
 import { Ecran } from "@/components/ecran";
 import { ListeDePlats } from "@/components/liste-de-plats";
-import { ThemedText } from "@/components/themed-text";
 import { Rayons, Spacing } from "@/constants/theme";
 import type { PhotoChoisie } from "@/donnees/photos";
 import { listerPlats, listerPlatsDeLaSemaine, type Plat } from "@/donnees/plats";
@@ -34,7 +34,7 @@ export default function Saisie() {
   const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState<PhotoChoisie | null>(null);
   const [envoi, setEnvoi] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const { signalerErreur } = useBulle();
   const [plats, setPlats] = useState<Plat[]>([]);
   const [platsDeLaSemaine, setPlatsDeLaSemaine] = useState<Plat[]>([]);
 
@@ -47,10 +47,9 @@ export default function Saisie() {
   );
 
   async function choisirPhoto(source: SourcePhoto) {
-    setErreur(null);
     const { demanderPermission, lancer, refus } = SOURCES[source];
     if (!(await demanderPermission()).granted) {
-      setErreur(refus);
+      signalerErreur(refus);
       return;
     }
     const resultat = await lancer({ mediaTypes: ["images"], quality: 1 });
@@ -60,15 +59,15 @@ export default function Saisie() {
 
   async function enregistrer() {
     setEnvoi(true);
-    setErreur(null);
     try {
-      const repasId = await saisirRepas(description, photo);
+      const { id: repasId, erreurDAnalyse } = await saisirRepas(description, photo);
       setDescription("");
       setPhoto(null);
       rafraichirNotifications();
       router.push({ pathname: "/repas/[id]", params: { id: repasId } });
+      if (erreurDAnalyse) signalerErreur(erreurDAnalyse);
     } catch {
-      setErreur("Le Repas n'a pas pu être enregistré. Vérifie ta connexion.");
+      signalerErreur("Le Repas n'a pas pu être enregistré. Vérifie ta connexion.");
     } finally {
       setEnvoi(false);
     }
@@ -104,7 +103,6 @@ export default function Saisie() {
           value={description}
           onChangeText={setDescription}
         />
-        {erreur && <ThemedText themeColor="textSecondary">{erreur}</ThemedText>}
         <Bouton
           libelle="Analyser et enregistrer"
           onPress={enregistrer}

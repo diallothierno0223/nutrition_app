@@ -28,7 +28,7 @@ export default function ListeDeCourses() {
   const [rendezVous, setRendezVous] = useState<RendezVous | null | undefined>(undefined);
   const [ajouts, setAjouts] = useState<AjoutManuel[]>([]);
   const [nouvelArticle, setNouvelArticle] = useState("");
-  const { envoi, erreur, envoyer } = useEnvoi();
+  const { envoi, envoyer } = useEnvoi();
 
   const charger = useCallback(async () => {
     try {
@@ -112,7 +112,6 @@ export default function ListeDeCourses() {
           libelle={(rid) => rendezVous.recettes.find((r) => r.id === rid)?.nom ?? ""}
           onBasculer={basculerRecette}
         />
-        {erreur && <ThemedText themeColor="textSecondary">{erreur}</ThemedText>}
       </Carte>
 
       {sections.map((section) => (

@@ -14,7 +14,15 @@ import {
   type DemandeEstimationObjectifs,
   type DemandeRendezVous,
 } from "./ia.ts";
-import { appelerOpenRouter, corpsDeRequete, lireReponse, schemaStrict, URL_OPENROUTER } from "./openrouter.ts";
+import {
+  EchecIA,
+  appelerOpenRouter,
+  corpsDeRequete,
+  lireReponse,
+  raisonPourLUtilisateur,
+  schemaStrict,
+  URL_OPENROUTER,
+} from "./openrouter.ts";
 
 const fichier = (nom: NomDeConsignes) =>
   lireFichierDeConsignes(readFileSync(join(import.meta.dirname, "..", "..", "..", "prompts", `${nom}.txt`), "utf8"));
@@ -180,6 +188,21 @@ describe("OpenRouter", () => {
     // Le message d'erreur reste court et sans texte du fournisseur : il est affiché dans la fiche du Repas.
     await expect(appelerOpenRouter(demande, repondre(503, { error: { message: "surcharge" } }))).rejects.toThrow(
       /^Aucun modèle n'a pu répondre \(503\)\.$/,
+    );
+  });
+
+  it("dit en clair pourquoi l'appel a échoué, pour que l'app l'affiche", async () => {
+    const repondre = (statut: number) => (async () => new Response("{}", { status: statut })) as unknown as typeof fetch;
+    const echec = (statut: number) => appelerOpenRouter(demande, repondre(statut)).catch((e: unknown) => e);
+
+    expect(await echec(402)).toBeInstanceOf(EchecIA);
+    expect(raisonPourLUtilisateur(await echec(402))).toBe("crédit OpenRouter épuisé, recharge-le sur openrouter.ai");
+    expect(raisonPourLUtilisateur(await echec(401))).toBe("clé OpenRouter refusée");
+    expect(raisonPourLUtilisateur(await echec(429))).toBe("trop de demandes en peu de temps, réessaie dans une minute");
+    expect(raisonPourLUtilisateur(await echec(503))).toBe("les modèles d'IA sont indisponibles pour le moment");
+    expect(raisonPourLUtilisateur(new Error("détail interne de la base"))).toBeNull();
+    expect(raisonPourLUtilisateur(new EchecIA("Le modèle a renvoyé une réponse vide."))).toBe(
+      "le modèle a renvoyé une réponse vide",
     );
   });
 });

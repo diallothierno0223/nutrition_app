@@ -1,6 +1,7 @@
 // Profil, Objectifs personnels, Objectif de poids, Pesées et Estimation des Objectifs (ADR 0004).
 import type { EstimationObjectifs, NiveauDActivite, Sexe } from "@noyau";
 
+import { messageDeLaFonction } from "@/lib/fonctions";
 import { supabase } from "@/lib/supabase";
 import { refuserHorsLigne } from "@/synchro/reseau";
 import { lectureEnCache } from "@/synchro/synchro";
@@ -84,9 +85,8 @@ export async function supprimerPesee(id: string): Promise<void> {
 export async function estimerObjectifs(): Promise<ResultatEstimation | { erreur: string }> {
   const { data, error } = await supabase.functions.invoke("estimer-objectifs", { body: {} });
   if (!error) return data as ResultatEstimation;
-  // Les erreurs 422 portent un message destiné à l'utilisateur (Profil incomplet, pas de Pesée).
-  const corps = await (error as { context?: Response }).context?.json?.().catch(() => null);
-  return { erreur: corps?.erreur ?? "L'estimation a échoué. Vérifie ta connexion et réessaie." };
+  // Le message de la fonction dit pourquoi : Profil incomplet, pas de Pesée, IA indisponible…
+  return { erreur: (await messageDeLaFonction(error)) ?? "L'estimation a échoué. Vérifie ta connexion et réessaie." };
 }
 
 /** Les dates de modification utiles pour proposer une réestimation des Objectifs. */

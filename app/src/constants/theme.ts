@@ -15,6 +15,7 @@ import { Platform } from 'react-native';
  * - bordure : contour des champs et des puces non choisies.
  * - accent / surAccent : couleur principale et texte posé dessus (bouton principal, puce choisie).
  * - piste : fond d'une jauge ; desactiveFond / desactiveTexte : bouton désactivé, toujours lisible.
+ * - erreur / surErreur : fond de la bulle d'erreur et texte posé dessus.
  */
 export const Colors = {
   light: {
@@ -30,6 +31,8 @@ export const Colors = {
     piste: '#ECE5DF',
     desactiveFond: '#E4DDD7',
     desactiveTexte: '#5E5650',
+    erreur: '#B02E24',
+    surErreur: '#FFFFFF',
   },
   dark: {
     text: '#F4EEE9',
@@ -44,6 +47,8 @@ export const Colors = {
     piste: '#332D2A',
     desactiveFond: '#2E2926',
     desactiveTexte: '#A39890',
+    erreur: '#F0675B',
+    surErreur: '#1E0B09',
   },
 } as const;
 

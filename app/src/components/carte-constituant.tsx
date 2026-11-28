@@ -44,7 +44,7 @@ type Props = {
 export function CarteConstituant({ constituant, corriger, supprimer, onChange }: Props) {
   const theme = useTheme();
   const [saisie, setSaisie] = useState<Saisie | null>(null);
-  const { envoi, erreur, envoyer } = useEnvoi();
+  const { envoi, envoyer } = useEnvoi();
 
   const equivalent = lireEquivalentCuisine(constituant.equivalent_cuisine);
   const corrige = saisie && apercu(constituant, saisie);
@@ -87,7 +87,6 @@ export function CarteConstituant({ constituant, corriger, supprimer, onChange }:
               onChangeText={(texte) => setSaisie({ en: "ustensiles", texte })}
             />
           )}
-          {erreur && <ThemedText themeColor="textSecondary">{erreur}</ThemedText>}
           <View style={styles.actions}>
             <Bouton
               libelle="Enregistrer"

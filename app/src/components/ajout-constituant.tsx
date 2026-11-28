@@ -35,7 +35,7 @@ export function AjoutConstituant({ repasId, onChange }: { repasId: string; onCha
   const [unite, setUnite] = useState<Unite>("g");
   const [equivalent, setEquivalent] = useState("");
   const [valeurs, setValeurs] = useState(VIDE);
-  const { envoi, erreur, envoyer } = useEnvoi("Ajout impossible. Vérifie ta connexion.");
+  const { envoi, envoyer } = useEnvoi("Ajout impossible. Vérifie ta connexion.");
 
   const constituant = lireConstituant(nom, quantite, unite, equivalent, valeurs);
 
@@ -92,7 +92,6 @@ export function AjoutConstituant({ repasId, onChange }: { repasId: string; onCha
           />
         ))}
       </View>
-      {erreur && <ThemedText themeColor="textSecondary">{erreur}</ThemedText>}
       <View style={styles.actions}>
         <Bouton libelle="Ajouter" variante="secondaire" onPress={ajouter} desactive={!constituant} enCours={envoi} />
         <Bouton libelle="Annuler" variante="discret" onPress={fermer} desactive={envoi} />

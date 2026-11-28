@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Bouton } from "@/components/bouton";
+import { useBulle } from "@/components/bulle";
 import { Carte } from "@/components/carte";
 import { Ecran } from "@/components/ecran";
 import { Interrupteur } from "@/components/interrupteur";
@@ -14,24 +15,23 @@ export default function ReglagesDonnees() {
   const [avecPhotos, setAvecPhotos] = useState(true);
   const [exportEnCours, setExportEnCours] = useState(false);
   const [progression, setProgression] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const { signalerErreur } = useBulle();
 
   async function exporter() {
     setExportEnCours(true);
-    setMessage(null);
     try {
       const { photosManquantes } = await exporterMesDonnees({
         avecPhotos,
         onProgression: (faites, total) => setProgression(`Photos : ${faites} sur ${total}`),
       });
       if (photosManquantes > 0) {
-        setMessage(
+        signalerErreur(
           `${photosManquantes} photo(s) n'ont pas pu être copiées dans le ZIP (colonne « fichier » vide dans photos.csv). Relance l'export pour les récupérer.`,
         );
       }
     } catch (e) {
       const clair = e instanceof PartageIndisponible || e instanceof ConnexionPerdue;
-      setMessage(clair ? e.message : "Export impossible. Vérifie ta connexion.");
+      signalerErreur(clair ? e.message : "Export impossible. Vérifie ta connexion.");
     } finally {
       setExportEnCours(false);
       setProgression(null);
@@ -67,7 +67,6 @@ export default function ReglagesDonnees() {
         </View>
 
         {progression && <ThemedText themeColor="textSecondary">{progression}</ThemedText>}
-        {message && <ThemedText themeColor="textSecondary">{message}</ThemedText>}
         <Bouton libelle="Exporter mes données" onPress={exporter} enCours={exportEnCours} />
       </Carte>
     </Ecran>
