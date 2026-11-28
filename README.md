@@ -85,6 +85,7 @@ Cette version de la CLI vise la base locale par défaut : préciser `--remote` p
 4. Edge Functions : `npx supabase functions deploy` (toutes ; le noyau métier est embarqué).
 5. Génération du samedi : secrets Vault (section précédente), avec la clé secrète `sb_secret_…`.
 6. Compte : créer l'utilisateur dans Authentication › Users, puis fermer les inscriptions.
+7. Maintien en activité : secrets GitHub `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY`, workflow sur `main` (voir `docs/sauvegardes.md`).
 
 ## App mobile
 
