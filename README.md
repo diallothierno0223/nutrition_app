@@ -70,6 +70,17 @@ select vault.create_secret('<clé service_role>', 'cle_service');
 
 Sans ces secrets (en local), le traitement automatique ne fait rien ; l'app génère alors le Rendez-vous à l'ouverture de l'onglet Samedi.
 
+## Mise en ligne
+
+Cette version de la CLI vise la base locale par défaut : préciser `--remote` pour le projet lié.
+
+1. Lier le dépôt au projet (une fois) : `npx supabase login`, puis `npx supabase link --project-ref <identifiant>`.
+2. Migrations : `npx supabase db push --remote --dry-run` pour voir la liste, puis `npx supabase db push --remote`. Jamais de `db reset`.
+3. Secrets des Edge Functions : `npx supabase secrets set IA_MODE=factice` (puis les secrets de l'IA réelle).
+4. Edge Functions : `npx supabase functions deploy` (toutes ; le noyau métier est embarqué).
+5. Génération du samedi : secrets Vault (section précédente), avec la clé classique `service_role`.
+6. Compte : créer l'utilisateur dans Authentication › Users, puis fermer les inscriptions.
+
 ## App mobile
 
 1. Copier `app/.env.example` en `app/.env.local` et renseigner l'URL Supabase (IP du PC sur le Wi-Fi en local) et la clé `ANON_KEY` de `npx supabase status`.
