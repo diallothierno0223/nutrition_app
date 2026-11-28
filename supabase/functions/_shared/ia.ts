@@ -372,9 +372,10 @@ export function listeDeModeles(texte: string | undefined, parDefaut: string[]): 
 
 /** Plafond de tokens de réponse (borne le coût d'un appel) et délai, par tâche. */
 const LIMITES = {
-  // Une Edge Function a 150 s au plus : le délai laisse le temps de lire et d'enregistrer avant.
-  analyse: { tokensMax: 4_000, delaiMs: 50_000 },
-  redaction: { tokensMax: 16_000, delaiMs: 110_000 },
+  // Une Edge Function a 150 s au plus : le délai laisse le temps de lire et d'enregistrer avant. La réflexion est
+  // plafonnée : sans plafond, le Rendez-vous du samedi était coupé par la limite de tokens.
+  analyse: { tokensMax: 4_000, reflexionMax: 1_000, delaiMs: 50_000 },
+  redaction: { tokensMax: 16_000, reflexionMax: 3_000, delaiMs: 110_000 },
 };
 
 function iaOpenRouter(cle: string, modeles: { analyse: string[]; redaction: string[] }): IA {

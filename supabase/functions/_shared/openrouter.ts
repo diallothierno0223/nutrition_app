@@ -18,6 +18,8 @@ export type DemandeOpenRouter = {
   image?: ImageJointe | null;
   /** Plafond de tokens de la réponse : borne le coût d'un appel. */
   tokensMax: number;
+  /** Plafond des tokens de réflexion du modèle, comptés dans `tokensMax`. */
+  reflexionMax: number;
   delaiMs: number;
 };
 
@@ -76,6 +78,8 @@ export function corpsDeRequete(d: DemandeOpenRouter): unknown {
     // Seulement des fournisseurs qui appliquent le schéma, et aucun qui conserve ou réutilise les données.
     provider: { require_parameters: true, data_collection: "deny" },
     max_tokens: d.tokensMax,
+    // Sans plafond, la réflexion d'un modèle peut consommer la limite et couper la réponse JSON.
+    reasoning: { max_tokens: d.reflexionMax },
   };
 }
 
@@ -163,7 +167,8 @@ export async function appelerOpenRouter(d: DemandeOpenRouter, envoyer: typeof fe
     console.error(`OpenRouter ${reponse.status} :`, (await reponse.text()).slice(0, 1000));
     throw new EchecIA(`Aucun modèle n'a pu répondre (${reponse.status}).`, raisonDuStatut(reponse.status));
   }
-  const lue = lireReponse(await reponse.json());
-  console.info(`OpenRouter : ${d.nomDuSchema} par ${lue.modele}`, JSON.stringify(lue.usage));
-  return lue;
+  // Modèle et consommation journalisés avant la lecture : une réponse coupée ou invalide garde aussi sa trace.
+  const corps = (await reponse.json()) as { model?: string; usage?: unknown };
+  console.info(`OpenRouter : ${d.nomDuSchema} par ${corps.model ?? "inconnu"}`, JSON.stringify(corps.usage ?? null));
+  return lireReponse(corps);
 }

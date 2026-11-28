@@ -25,6 +25,7 @@ Rédige :
 - une Recette de Petit-déjeuner nomade (categorie « petit_dejeuner_nomade ») : préparée à l'avance, elle se mange en marchant ou dans les transports ;
 - des idées de petit-déjeuner rapide (categorie « petit_dejeuner_rapide ») pour les autres matins.
 Pour chaque Recette : ingrédients avec leur quantité totale en g ou ml pour toutes les portions, un équivalent courant (« 2 oignons moyens ») et leurs nutriments pour cette quantité (calories en kcal ; protéines, glucides, sucres, lipides, acides gras saturés « ags », fibres, sel en g) ; étapes courtes ; conservation (réfrigérateur ou congélation, durée) ; ordre de consommation conseillé dans la semaine.
+Reste concis : au plus 10 ingrédients et 6 étapes courtes par Recette ; 3 à 5 ingrédients pour une idée de petit-déjeuner rapide.
 Respecte exactement les nombres demandés. Ne repropose aucune Recette de la liste à éviter. Les Règles du médecin priment sur tes repères généraux.
 Réponds uniquement avec le JSON demandé.
 
