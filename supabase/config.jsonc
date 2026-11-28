@@ -465,6 +465,14 @@
     // },
   },
 
+  // generer-rendez-vous est aussi appelée par pg_cron avec la clé secrète `sb_secret_…`, qui n'est pas un JWT : la
+  // passerelle la refuserait. La fonction vérifie elle-même chaque appel (clé secrète, ou session de l'utilisateur).
+  "functions": {
+    "generer-rendez-vous": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

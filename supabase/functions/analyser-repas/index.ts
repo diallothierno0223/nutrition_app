@@ -10,6 +10,7 @@ import {
   type ObjectifsJournaliers,
   type ValeursNutritionnelles,
 } from "../../../noyau/index.ts";
+import { clePublique } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement, type PhotoDuRepas } from "../_shared/ia.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
@@ -74,7 +75,7 @@ Deno.serve(async (requete) => {
   const autorisation = requete.headers.get("Authorization");
   if (!autorisation) return Response.json({ erreur: "Session requise" }, { status: 401 });
 
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, clePublique(), {
     global: { headers: { Authorization: autorisation } },
     auth: { persistSession: false },
   });

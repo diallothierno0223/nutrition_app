@@ -22,6 +22,7 @@ import {
   type ReglagesDuSamedi,
   type ValeursNutritionnelles,
 } from "../../../noyau/index.ts";
+import { cleSecrete, clesSecretes } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement } from "../_shared/ia.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
@@ -191,11 +192,10 @@ Deno.serve(async (requete) => {
   if (!jeton) return Response.json({ erreur: "Session requise" }, { status: 401 });
   const corps = (await requete.json().catch(() => ({}))) ?? {};
 
-  const cleDeService = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, cleDeService, { auth: { persistSession: false } });
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, cleSecrete(), { auth: { persistSession: false } });
 
   if (corps.automatique === true) {
-    if (!memeCle(jeton, cleDeService)) return Response.json({ erreur: "Réservé au traitement automatique" }, { status: 403 });
+    if (!clesSecretes().some((cle) => memeCle(jeton, cle))) return Response.json({ erreur: "Réservé au traitement automatique" }, { status: 403 });
     const maintenant = typeof corps.maintenant === "string" ? new Date(corps.maintenant) : new Date();
     if (Number.isNaN(maintenant.getTime())) return Response.json({ erreur: "maintenant invalide" }, { status: 400 });
     const utilisateurs = Array.isArray(corps.utilisateurs) ? corps.utilisateurs.filter((u: unknown) => typeof u === "string") : null;

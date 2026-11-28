@@ -2,6 +2,7 @@
 // et ne l'applique qu'avec « Appliquer ». Entrée : POST {}. Lectures avec la session de l'appelant (RLS).
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { ageA, besoinEnergetique, ecartAvecGardeFou, journeeDe, type ProfilCorporel } from "../../../noyau/index.ts";
+import { clePublique } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement } from "../_shared/ia.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
@@ -12,7 +13,7 @@ Deno.serve(async (requete) => {
   const autorisation = requete.headers.get("Authorization");
   if (!autorisation) return Response.json({ erreur: "Session requise" }, { status: 401 });
 
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, clePublique(), {
     global: { headers: { Authorization: autorisation } },
     auth: { persistSession: false },
   });

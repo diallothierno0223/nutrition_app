@@ -61,11 +61,11 @@ La clé n'existe que côté serveur, jamais dans l'app. Chaque réponse de l'IA 
 
 ## Rendez-vous du samedi automatique
 
-`pg_cron` appelle `generer-rendez-vous` chaque heure du vendredi 16 h au samedi 18 h (UTC, ce qui couvre tous les fuseaux) ; la fonction génère le Rendez-vous de chaque compte à partir de 6 h le samedi dans le fuseau de son Profil, une seule fois par semaine. En production, donner à la base l'adresse du projet et la clé de service (une fois, dans l'éditeur SQL de Supabase). `cle_service` doit être exactement la clé `service_role` que reçoivent les Edge Functions (`SUPABASE_SERVICE_ROLE_KEY`) :
+`pg_cron` appelle `generer-rendez-vous` chaque heure du vendredi 16 h au samedi 18 h (UTC, ce qui couvre tous les fuseaux) ; la fonction génère le Rendez-vous de chaque compte à partir de 6 h le samedi dans le fuseau de son Profil, une seule fois par semaine. En production, donner à la base l'adresse du projet et la clé secrète (une fois, dans l'éditeur SQL de Supabase). `cle_service` est la clé secrète `sb_secret_…` nommée `default` (Project Settings › API Keys) : la fonction la reconnaît parmi les clés qu'elle reçoit (`SUPABASE_SECRET_KEYS`, ou la clé classique `service_role` tant qu'elle existe, voir `supabase/functions/_shared/cles.ts`). `generer-rendez-vous` est déployée sans vérification JWT de la passerelle (`supabase/config.jsonc`), car une clé `sb_secret_…` n'est pas un JWT ; elle vérifie elle-même chaque appel :
 
 ```sql
 select vault.create_secret('https://<projet>.supabase.co', 'url_projet');
-select vault.create_secret('<clé service_role>', 'cle_service');
+select vault.create_secret('<clé secrète sb_secret_…>', 'cle_service');
 ```
 
 Sans ces secrets (en local), le traitement automatique ne fait rien ; l'app génère alors le Rendez-vous à l'ouverture de l'onglet Samedi.
@@ -78,7 +78,7 @@ Cette version de la CLI vise la base locale par défaut : préciser `--remote` p
 2. Migrations : `npx supabase db push --remote --dry-run` pour voir la liste, puis `npx supabase db push --remote`. Jamais de `db reset`.
 3. Secrets des Edge Functions : `npx supabase secrets set IA_MODE=factice` (puis les secrets de l'IA réelle).
 4. Edge Functions : `npx supabase functions deploy` (toutes ; le noyau métier est embarqué).
-5. Génération du samedi : secrets Vault (section précédente), avec la clé classique `service_role`.
+5. Génération du samedi : secrets Vault (section précédente), avec la clé secrète `sb_secret_…`.
 6. Compte : créer l'utilisateur dans Authentication › Users, puis fermer les inscriptions.
 
 ## App mobile
