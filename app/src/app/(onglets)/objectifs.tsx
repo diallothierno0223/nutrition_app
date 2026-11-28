@@ -58,6 +58,7 @@ export default function Objectifs() {
   const [etat, setEtat] = useState<Etat | null>(null);
   const [proposition, setProposition] = useState<ResultatEstimation | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageEstimation, setMessageEstimation] = useState<string | null>(null);
   const [estimationEnCours, setEstimationEnCours] = useState(false);
   const [envoi, setEnvoi] = useState(false);
 
@@ -66,6 +67,7 @@ export default function Objectifs() {
     Promise.all([chargerObjectifs(), chargerObjectifEau(), datesDeModification()]).then(
       ([objectifs, eauMl, dates]) => {
         setProposition(null);
+        setMessageEstimation(null);
         setEtat({
           actuels: versSaisie(objectifs),
           saisie: versSaisie(objectifs),
@@ -82,9 +84,11 @@ export default function Objectifs() {
   async function estimer() {
     setEstimationEnCours(true);
     setMessage(null);
+    setMessageEstimation(null);
     const resultat = await estimerObjectifs();
     setEstimationEnCours(false);
-    if ("erreur" in resultat) return setMessage(resultat.erreur);
+    // Affiché sous le bouton d'estimation : en bas de la page, l'erreur passait inaperçue.
+    if ("erreur" in resultat) return setMessageEstimation(resultat.erreur);
     setProposition(resultat);
     const proposee = Object.fromEntries(NUTRIMENTS.map((n) => [n, versTexte(resultat.estimation[n].valeur)])) as Saisie;
     setEtat((e) => e && { ...e, saisie: proposee });
@@ -141,6 +145,7 @@ export default function Objectifs() {
           onPress={estimer}
           enCours={estimationEnCours}
         />
+        {messageEstimation && <ThemedText themeColor="textSecondary">{messageEstimation}</ThemedText>}
         {gardeFou && (
           <ThemedText type="small" themeColor="textSecondary">
             Repère de la formule : {formaterNombre(gardeFou.calories, 0)} kcal. Écart de la proposition :{" "}

@@ -39,8 +39,15 @@ Deno.serve(async (requete) => {
   const [profil, pesee, regles] = lectures;
 
   const p = profil.data;
+  // Nommer exactement ce qui manque : l'utilisateur sait quoi compléter.
+  const manquants = [
+    !p?.taille_cm && "taille",
+    !p?.date_naissance && "date de naissance",
+    !p?.sexe && "sexe",
+    !p?.niveau_activite && "niveau d'activité",
+  ].filter(Boolean);
   if (!p?.taille_cm || !p.date_naissance || !p.sexe || !p.niveau_activite) {
-    return Response.json({ erreur: "Complète ton Profil (taille, date de naissance, sexe, activité)." }, { status: 422 });
+    return Response.json({ erreur: `Complète ton Profil : ${manquants.join(", ")}.` }, { status: 422 });
   }
   if (!pesee.data) return Response.json({ erreur: "Ajoute au moins une Pesée." }, { status: 422 });
 
