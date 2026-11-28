@@ -2,7 +2,7 @@
 
 **What to build:** L'app fonctionne au quotidien sans mon PC : la base, les Edge Functions et l'IA tournent sur Supabase en ligne, et j'installe une APK autonome.
 
-**Blocked by:** 27
+**Blocked by:** None (commencé avant le ticket 27 : mise en ligne en IA factice, puis bascule sur OpenRouter une fois le 27 fait)
 
 **Status:** ready-for-human (comptes et mots de passe à créer par l'utilisateur), puis ready-for-agent
 
@@ -10,7 +10,7 @@
 
 - [ ] Projet Supabase créé ; `supabase link`, puis `supabase db push` (toutes les migrations, jamais `db reset`).
 - [ ] Edge Functions déployées (`supabase functions deploy`) ; vérifier que le noyau métier, importé hors de `supabase/`, est bien embarqué (case restée ouverte au ticket 02).
-- [ ] Secrets des Edge Functions : `IA_MODE=openrouter`, clé OpenRouter, listes de modèles ; jamais dans Git.
+- [ ] Secrets des Edge Functions : d'abord `IA_MODE=factice` ; après le ticket 27, `IA_MODE=openrouter`, clé OpenRouter, listes de modèles. Jamais dans Git.
 - [ ] Génération automatique du samedi : secrets Vault `url_projet` et `cle_service` (README), puis vérifier un déclenchement de `pg_cron`.
 - [ ] Auth : inscriptions fermées une fois le compte créé (un seul utilisateur).
 - [ ] App : profil EAS `preview` (APK autonome) avec l'URL et la clé publique du projet en variables d'environnement EAS ; build et installation.

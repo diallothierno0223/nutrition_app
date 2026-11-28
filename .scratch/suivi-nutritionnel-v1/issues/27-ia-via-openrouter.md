@@ -2,7 +2,7 @@
 
 **What to build:** L'IA passe par OpenRouter au lieu d'appeler Gemini directement. Chaque tâche a sa liste de modèles, essayés dans l'ordre : si un modèle est surchargé, en panne ou limité, le suivant répond, sans que je m'en aperçoive. Budget visé : environ 3 € par mois.
 
-**Blocked by:** None (can start immediately)
+**Blocked by:** 31 (mise en ligne d'abord, en IA factice)
 
 **Status:** ready-for-agent
 
@@ -25,5 +25,6 @@ Modèles retenus au départ (prix OpenRouter du 27 novembre 2026, à confirmer p
 - [ ] Le modèle qui a réellement répondu est enregistré avec le résultat (ou au moins journalisé), pour suivre la bascule et le coût.
 - [ ] Erreurs : une réponse non conforme au schéma reste un échec d'analyse (le Repas reste en attente, comme aujourd'hui) ; délai maximal par appel.
 - [ ] Tests : le mode factice reste celui des tests ; un test du mode `openrouter` contre un faux serveur OpenRouter (requête envoyée : modèles, schéma, image ; réponse lue).
+- [ ] Les consignes (prompts) vivent dans un dossier `prompts/` à la racine du dépôt, un fichier `.txt` par action (`analyse-repas.txt`, `estimation-objectifs.txt`, `rendez-vous-du-samedi.txt`, puis `verification-web.txt` au ticket 30). Chaque fichier donne : le nom de l'action, quand elle est appelée, le texte exact envoyé au modèle (avec les emplacements remplis par l'app, ex. `{{regles}}`, `{{objectifs_restants}}`), et la réponse attendue (champs, unités, contraintes du schéma JSON). L'utilisateur doit pouvoir les lire et les modifier ; ce fichier est la seule source : les Edge Functions le lisent (fichier embarqué au déploiement), aucune copie du texte dans le code. Un test vérifie que chaque emplacement est bien rempli.
 - [ ] Documenter dans le README : création de la clé OpenRouter, limite de dépense sur la clé, protection des données (refuser l'entraînement sur les données dans les réglages OpenRouter), secrets à poser. Nouvel ADR « IA via OpenRouter ».
 - [ ] Essai réel en local (backend local, clé dans `supabase/functions/.env`, jamais commitée) : une analyse texte, une analyse photo, une estimation d'Objectifs, un Rendez-vous.
