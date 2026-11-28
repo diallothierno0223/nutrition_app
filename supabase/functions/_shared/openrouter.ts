@@ -18,8 +18,11 @@ export type DemandeOpenRouter = {
   image?: ImageJointe | null;
   /** Plafond de tokens de la réponse : borne le coût d'un appel. */
   tokensMax: number;
-  /** Plafond des tokens de réflexion du modèle, comptés dans `tokensMax`. */
-  reflexionMax: number;
+  /**
+   * Effort de réflexion du modèle. Ses tokens comptent dans `tokensMax` et se paient comme la réponse ; certains
+   * modèles (Sonnet 5.5) réfléchissent toujours et ignorent un plafond en tokens, d'où un effort plutôt qu'un plafond.
+   */
+  effortDeReflexion: "low" | "medium" | "high";
   delaiMs: number;
 };
 
@@ -78,8 +81,8 @@ export function corpsDeRequete(d: DemandeOpenRouter): unknown {
     // Seulement des fournisseurs qui appliquent le schéma, et aucun qui conserve ou réutilise les données.
     provider: { require_parameters: true, data_collection: "deny" },
     max_tokens: d.tokensMax,
-    // Sans plafond, la réflexion d'un modèle peut consommer la limite et couper la réponse JSON.
-    reasoning: { max_tokens: d.reflexionMax },
+    // Par défaut, la réflexion peut consommer la limite et couper la réponse JSON (Rendez-vous du samedi, novembre 2026).
+    reasoning: { effort: d.effortDeReflexion },
   };
 }
 

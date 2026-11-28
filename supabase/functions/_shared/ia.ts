@@ -361,7 +361,8 @@ function iaAvec(appeler: AppelModele): IA {
 /** Listes par défaut (prix OpenRouter du 27 novembre 2026, ticket 27) ; à confirmer par le banc d'essai (ticket 28). */
 export const MODELES_PAR_DEFAUT = {
   analyse: ["openai/gpt-6.1-terra", "google/gemini-4-hydrogen", "anthropic/claude-haiku-5.5"],
-  redaction: ["anthropic/claude-sonnet-5.5", "openai/gpt-6.2-sol", "google/gemini-4-carbon"],
+  // Rédaction : Sonnet en dernier secours, sa réflexion obligatoire coûtait environ 0,15 $ par Rendez-vous (28/11/2026).
+  redaction: ["openai/gpt-6.1-terra", "anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-5.5"],
 };
 
 /** « a, b , c » → ["a", "b", "c"] ; vide → la liste par défaut. */
@@ -373,9 +374,9 @@ export function listeDeModeles(texte: string | undefined, parDefaut: string[]): 
 /** Plafond de tokens de réponse (borne le coût d'un appel) et délai, par tâche. */
 const LIMITES = {
   // Une Edge Function a 150 s au plus : le délai laisse le temps de lire et d'enregistrer avant. La réflexion est
-  // plafonnée : sans plafond, le Rendez-vous du samedi était coupé par la limite de tokens.
-  analyse: { tokensMax: 4_000, reflexionMax: 1_000, delaiMs: 50_000 },
-  redaction: { tokensMax: 16_000, reflexionMax: 3_000, delaiMs: 110_000 },
+  // réduite : par défaut, le Rendez-vous du samedi était coupé par la limite de tokens.
+  analyse: { tokensMax: 4_000, effortDeReflexion: "low", delaiMs: 50_000 },
+  redaction: { tokensMax: 16_000, effortDeReflexion: "low", delaiMs: 110_000 },
 };
 
 function iaOpenRouter(cle: string, modeles: { analyse: string[]; redaction: string[] }): IA {

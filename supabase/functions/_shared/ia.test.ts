@@ -108,7 +108,7 @@ describe("OpenRouter", () => {
     schema: { type: "object", properties: { a: { type: "object", properties: { b: { type: "number" } } } } },
     image: { typeMime: "image/jpeg", octets: new Uint8Array([0xff, 0xd8, 0xff]) },
     tokensMax: 4000,
-    reflexionMax: 1000,
+    effortDeReflexion: "low" as const,
     delaiMs: 1000,
   };
 
@@ -131,8 +131,8 @@ describe("OpenRouter", () => {
     });
     expect(corps.provider).toEqual({ require_parameters: true, data_collection: "deny" });
     expect(corps.max_tokens).toBe(4000);
-    // La réflexion du modèle compte dans max_tokens : plafonnée, elle laisse la place à la réponse.
-    expect(corps.reasoning).toEqual({ max_tokens: 1000 });
+    // La réflexion compte dans max_tokens (et se paie) : un effort faible laisse la place à la réponse.
+    expect(corps.reasoning).toEqual({ effort: "low" });
   });
 
   it("interdit les propriétés non déclarées à tous les niveaux du schéma (mode strict)", () => {
