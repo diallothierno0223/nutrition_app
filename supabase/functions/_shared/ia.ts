@@ -1,6 +1,8 @@
-// Port IA : la seule porte vers le modèle de langage. Deux implémentations :
+// Port IA : la seule porte vers le modèle de langage. Trois implémentations :
 // - factice : réponses prédéfinies, pour les tests et le développement sans clé ;
-// - gemini : l'API Gemini (clé uniquement dans les secrets des Edge Functions).
+// - openrouter : OpenRouter, une liste de modèles par tâche avec bascule automatique (ticket 27) ;
+// - gemini : l'API Gemini en direct.
+// Le texte envoyé au modèle vit dans `prompts/` (un fichier par action) ; les clés, dans les secrets des Edge Functions.
 // Toute réponse passe par la lecture défensive du noyau métier avant d'être utilisée.
 import {
   NUTRIMENTS,
@@ -24,6 +26,8 @@ import {
   type RegleDuMedecin,
   type TypeDeRepas,
 } from "../../../noyau/index.ts";
+import { preparerMessages } from "./consignes.ts";
+import { appelerOpenRouter, enBase64 } from "./openrouter.ts";
 
 /** Une photo de l'assiette, relue dans le stockage côté serveur. */
 export type PhotoDuRepas = { typeMime: string; octets: Uint8Array };
@@ -94,12 +98,20 @@ export interface IA {
 export function iaDepuisEnvironnement(): IA {
   const mode = Deno.env.get("IA_MODE");
   if (mode === "factice") return iaFactice;
+  if (mode === "openrouter") {
+    const cle = Deno.env.get("OPENROUTER_API_KEY");
+    if (!cle) throw new Error("OPENROUTER_API_KEY manquante");
+    return iaOpenRouter(cle, {
+      analyse: listeDeModeles(Deno.env.get("OPENROUTER_MODELES_ANALYSE"), MODELES_PAR_DEFAUT.analyse),
+      redaction: listeDeModeles(Deno.env.get("OPENROUTER_MODELES_REDACTION"), MODELES_PAR_DEFAUT.redaction),
+    });
+  }
   if (mode === "gemini") {
     const cle = Deno.env.get("GEMINI_API_KEY");
     if (!cle) throw new Error("GEMINI_API_KEY manquante");
     return iaGemini(cle, Deno.env.get("GEMINI_MODELE") || "gemini-3.8-flash");
   }
-  throw new Error("IA_MODE doit valoir « factice » ou « gemini »");
+  throw new Error("IA_MODE doit valoir « factice », « openrouter » ou « gemini »");
 }
 
 const iaFactice: IA = {
@@ -198,7 +210,7 @@ const SCHEMA_CONSTITUANT = {
   required: ["nom", "quantite", "unite", "equivalent_cuisine", ...NUTRIMENTS],
 };
 
-const SCHEMA_ANALYSE = {
+export const SCHEMA_ANALYSE = {
   type: "object",
   properties: {
     constituants: { type: "array", minItems: 1, items: SCHEMA_CONSTITUANT },
@@ -207,17 +219,7 @@ const SCHEMA_ANALYSE = {
   required: ["constituants", "commentaire"],
 };
 
-const CONSIGNES_ANALYSE = `Tu es nutritionniste. Tu aides une personne atteinte d'hypercholestérolémie génétique, qui mange souvent de la cuisine africaine (mafé, fonio, attiéké, poisson braisé…), à suivre son alimentation.
-À partir de la description d'un repas, ou de sa photo accompagnée d'une note (huile, cuisson, sauce…), décompose-le en Constituants (un aliment par Constituant) et estime pour chacun :
-- la quantité en grammes (g) ou millilitres (ml), et son équivalent en mesure de cuisine (« 1 louche », « 2 c. à soupe ») ;
-- calories (kcal), protéines, glucides, dont sucres (sucres), lipides, acides gras saturés (ags), fibres et sel, tous en grammes, pour la quantité estimée.
-Compte les huiles et matières grasses de cuisson comme des Constituants à part quand elles sont probables.
-Rédige un Commentaire du repas en français, 10 lignes au maximum : un point fort, un point faible, une amélioration possible, en pensant d'abord aux acides gras saturés et aux fibres.
-Tiens compte de ce qui restait dans les Objectifs du jour avant ce repas (une valeur négative signifie que l'Objectif était déjà dépassé), et conseille la suite de la journée.
-Les Règles du médecin fournies priment sur tes repères généraux : signale explicitement tout aliment du repas qu'elles demandent d'éviter.
-Réponds uniquement avec le JSON demandé.`;
-
-const SCHEMA_ESTIMATION = {
+export const SCHEMA_ESTIMATION = {
   type: "object",
   properties: {
     objectifs: {
@@ -238,43 +240,150 @@ const SCHEMA_ESTIMATION = {
   required: ["objectifs"],
 };
 
-const CONSIGNES_ESTIMATION = `Tu es nutritionniste. Tu fixes les Objectifs journaliers d'une personne atteinte d'hypercholestérolémie génétique, qui mange souvent de la cuisine africaine.
-Pour chaque nutriment, donne une valeur et une justification courte (une phrase) :
-- calories (kcal) ; protéines, glucides, sucres, lipides, acides gras saturés (ags), fibres et sel, en grammes par jour.
-- Sucres, AGS et sel sont des plafonds à ne pas dépasser ; protéines et fibres des cibles à atteindre ; calories, glucides et lipides des valeurs autour desquelles rester à ±10 %.
-Pars de la formule de référence fournie (Mifflin-St Jeor × activité) pour les calories, puis ajuste-la selon l'Objectif de poids et les Objectifs personnels. Si tu t'en écartes de plus de 20 %, explique pourquoi.
-Les Règles du médecin priment sur tes repères généraux.
-Réponds uniquement avec le JSON demandé.`;
+export const SCHEMA_RENDEZ_VOUS = {
+  type: "object",
+  properties: {
+    bilan: { type: "string" },
+    recettes: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          nom: { type: "string" },
+          categorie: { type: "string", enum: ["repas", "petit_dejeuner_nomade", "petit_dejeuner_rapide"] },
+          portions: { type: "integer", minimum: 1 },
+          ingredients: { type: "array", minItems: 1, items: SCHEMA_CONSTITUANT },
+          etapes: { type: "array", minItems: 1, items: { type: "string" } },
+          conservation: { type: "string" },
+          ordre_conseille: { type: "string" },
+        },
+        required: ["nom", "categorie", "portions", "ingredients", "etapes", "conservation", "ordre_conseille"],
+      },
+    },
+  },
+  required: ["bilan", "recettes"],
+};
 
-function decrireDemandeEstimation(demande: DemandeEstimationObjectifs): string {
-  const { profil, poidsKg, age, objectifsPersonnels, objectifDePoids, caloriesGardeFou, reglesDuMedecin } = demande;
-  return [
-    `Profil : ${profil.sexe}, ${age} ans, ${profil.taille_cm} cm, ${poidsKg} kg, ${libelleDuNiveauDActivite(profil.niveau_activite)}.`,
-    `Formule de référence : ${caloriesGardeFou} kcal par jour.`,
-    `Objectif de poids : ${
-      objectifDePoids ? `${objectifDePoids.variationKg > 0 ? "+" : ""}${objectifDePoids.variationKg} kg d'ici le ${objectifDePoids.echeance}` : "aucun"
-    }.`,
-    `Objectifs personnels : ${objectifsPersonnels || "aucun"}`,
-    `Règles du médecin (elles priment) :\n${decrireRegles(reglesDuMedecin)}`,
-  ].join("\n");
+// Les valeurs des emplacements {{…}} de chaque fichier de `prompts/` : le texte, lui, ne vit que dans ces fichiers.
+
+export function valeursAnalyse(demande: DemandeAnalyseRepas): Record<string, string> {
+  const { description, photo, precision, constituantsActuels, typeDeRepas, objectifsRestants, reglesDuMedecin } = demande;
+  return {
+    type_de_repas: libelleDuTypeDeRepas(typeDeRepas),
+    repas: photo ? `Photo du repas jointe. Note : ${description || "aucune"}` : `Description : ${description}`,
+    constituants_actuels: constituantsActuels.length > 0 ? `\n${JSON.stringify(constituantsActuels)}` : "aucun",
+    precision: precision || "aucune",
+    objectifs_restants: decrireObjectifsRestants(objectifsRestants),
+    regles: decrireRegles(reglesDuMedecin),
+  };
 }
 
-/** Les octets en base64, par morceaux pour ne pas dépasser la pile avec une photo de plusieurs centaines de Ko. */
-function enBase64(octets: Uint8Array): string {
-  let binaire = "";
-  for (let i = 0; i < octets.length; i += 0x8000) binaire += String.fromCharCode(...octets.subarray(i, i + 0x8000));
-  return btoa(binaire);
+export function valeursEstimation(demande: DemandeEstimationObjectifs): Record<string, string> {
+  const { profil, poidsKg, age, objectifsPersonnels, objectifDePoids, caloriesGardeFou, reglesDuMedecin } = demande;
+  const variation = objectifDePoids
+    ? `${objectifDePoids.variationKg > 0 ? "+" : ""}${objectifDePoids.variationKg} kg d'ici le ${objectifDePoids.echeance}`
+    : "aucun";
+  return {
+    profil: `${profil.sexe}, ${age} ans, ${profil.taille_cm} cm, ${poidsKg} kg, ${libelleDuNiveauDActivite(profil.niveau_activite)}.`,
+    formule: String(caloriesGardeFou),
+    objectif_de_poids: variation,
+    objectifs_personnels: objectifsPersonnels || "aucun",
+    regles: decrireRegles(reglesDuMedecin),
+  };
+}
+
+export function valeursRendezVous(demande: DemandeRendezVous): Record<string, string> {
+  const { samedi, periode, objectifs, reglesDuMedecin, interdites, aRefaire, reglages } = demande;
+  const jours = periode.length === 0
+    ? "Aucun Repas enregistré."
+    : periode
+      .map(({ journee, totaux }) =>
+        `${journee} : ${NUTRIMENTS.map((n) => `${libelleDuNutriment(n)} ${totaux[n]} ${uniteDuNutriment(n)}`).join(", ")}`
+      )
+      .join("\n");
+  const cibles = objectifs
+    ? NUTRIMENTS.flatMap((n) => (objectifs[n] === null ? [] : [`${libelleDuNutriment(n)} ${objectifs[n]} ${uniteDuNutriment(n)}`])).join(", ")
+    : "aucun";
+  return {
+    samedi,
+    totaux_des_jours: jours,
+    objectifs: cibles,
+    regles: decrireRegles(reglesDuMedecin),
+    recettes: String(reglages.recettes),
+    portions: String(reglages.portions),
+    portions_nomade: String(reglages.portionsNomade),
+    idees_rapides: String(IDEES_RAPIDES),
+    matins_rapides: String(reglages.matinsRapides),
+    interdites: interdites.join(", ") || "aucune",
+    a_refaire: aRefaire.join(", ") || "aucune",
+  };
+}
+
+/** Un modèle de langage qui reçoit consignes, demande, schéma (et une photo éventuelle) et renvoie un JSON brut. */
+type AppelModele = (
+  tache: "analyse" | "redaction",
+  messages: { consignes: string; demande: string },
+  nomDuSchema: string,
+  schema: unknown,
+  photo?: PhotoDuRepas | null,
+) => Promise<unknown>;
+
+/** Les trois opérations, quel que soit le fournisseur : consignes de `prompts/`, puis lecture défensive du noyau. */
+function iaAvec(appeler: AppelModele): IA {
+  return {
+    async analyserRepas(demande) {
+      const messages = await preparerMessages("analyse-repas", valeursAnalyse(demande));
+      return lireAnalyseRepas(await appeler("analyse", messages, "analyse_repas", SCHEMA_ANALYSE, demande.photo));
+    },
+    async estimerObjectifs(demande) {
+      const messages = await preparerMessages("estimation-objectifs", valeursEstimation(demande));
+      return lireEstimationObjectifs(await appeler("redaction", messages, "estimation_objectifs", SCHEMA_ESTIMATION));
+    },
+    async genererRendezVous(demande) {
+      const messages = await preparerMessages("rendez-vous-du-samedi", valeursRendezVous(demande));
+      const brut = await appeler("redaction", messages, "rendez_vous", SCHEMA_RENDEZ_VOUS);
+      return lireRendezVous(brut, demande.reglages, demande.interdites);
+    },
+  };
+}
+
+/** Listes par défaut (prix OpenRouter du 27 novembre 2026, ticket 27) ; à confirmer par le banc d'essai (ticket 28). */
+export const MODELES_PAR_DEFAUT = {
+  analyse: ["openai/gpt-6.1-terra", "google/gemini-4-hydrogen", "anthropic/claude-haiku-5.5"],
+  redaction: ["anthropic/claude-sonnet-5.5", "openai/gpt-6.2-sol", "google/gemini-4-carbon"],
+};
+
+/** « a, b , c » → ["a", "b", "c"] ; vide → la liste par défaut. */
+export function listeDeModeles(texte: string | undefined, parDefaut: string[]): string[] {
+  const liste = (texte ?? "").split(",").map((m) => m.trim()).filter(Boolean);
+  return liste.length > 0 ? liste : parDefaut;
+}
+
+/** Plafond de tokens de réponse (borne le coût d'un appel) et délai, par tâche. */
+const LIMITES = {
+  // Une Edge Function a 150 s au plus : le délai laisse le temps de lire et d'enregistrer avant.
+  analyse: { tokensMax: 4_000, delaiMs: 50_000 },
+  redaction: { tokensMax: 16_000, delaiMs: 110_000 },
+};
+
+function iaOpenRouter(cle: string, modeles: { analyse: string[]; redaction: string[] }): IA {
+  return iaAvec(async (tache, { consignes, demande }, nomDuSchema, schema, photo) => {
+    const { json } = await appelerOpenRouter({
+      cle,
+      modeles: modeles[tache],
+      consignes,
+      demande,
+      nomDuSchema,
+      schema,
+      image: photo,
+      ...LIMITES[tache],
+    });
+    return json;
+  });
 }
 
 /** Appelle Gemini avec une sortie JSON à schéma imposé et renvoie le JSON brut (à valider par le noyau). */
-async function appelerGemini(
-  cle: string,
-  modele: string,
-  consignes: string,
-  demande: string,
-  schema: unknown,
-  photo: PhotoDuRepas | null = null,
-) {
+async function appelerGemini(cle: string, modele: string, consignes: string, demande: string, schema: unknown, photo: PhotoDuRepas | null) {
   const parties: unknown[] = [{ text: demande }];
   if (photo) parties.push({ inlineData: { mimeType: photo.typeMime, data: enBase64(photo.octets) } });
   const reponse = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
@@ -301,88 +410,7 @@ async function appelerGemini(
 }
 
 function iaGemini(cle: string, modele: string): IA {
-  return {
-    async analyserRepas({ description, photo, precision, constituantsActuels, typeDeRepas, objectifsRestants, reglesDuMedecin }) {
-      const demande = [
-        `Type de repas : ${libelleDuTypeDeRepas(typeDeRepas)}`,
-        photo ? `Photo du repas jointe. Note : ${description || "aucune"}` : `Description : ${description}`,
-        ...(constituantsActuels.length > 0
-          ? [`Constituants actuels, à corriger selon la précision :\n${JSON.stringify(constituantsActuels)}`]
-          : []),
-        ...(precision ? [`Précision de l'utilisateur (elle corrige la description) : ${precision}`] : []),
-        `Objectifs restants avant ce repas :\n${decrireObjectifsRestants(objectifsRestants)}`,
-        `Règles du médecin (elles priment) :\n${decrireRegles(reglesDuMedecin)}`,
-      ].join("\n");
-      return lireAnalyseRepas(await appelerGemini(cle, modele, CONSIGNES_ANALYSE, demande, SCHEMA_ANALYSE, photo));
-    },
-
-    async estimerObjectifs(demande) {
-      const brut = await appelerGemini(cle, modele, CONSIGNES_ESTIMATION, decrireDemandeEstimation(demande), SCHEMA_ESTIMATION);
-      return lireEstimationObjectifs(brut);
-    },
-
-    async genererRendezVous(demande) {
-      const brut = await appelerGemini(cle, modele, CONSIGNES_RENDEZ_VOUS, decrireDemandeRendezVous(demande), SCHEMA_RENDEZ_VOUS);
-      return lireRendezVous(brut, demande.reglages, demande.interdites);
-    },
-  };
-}
-
-const SCHEMA_RENDEZ_VOUS = {
-  type: "object",
-  properties: {
-    bilan: { type: "string" },
-    recettes: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          nom: { type: "string" },
-          categorie: { type: "string", enum: ["repas", "petit_dejeuner_nomade", "petit_dejeuner_rapide"] },
-          portions: { type: "integer", minimum: 1 },
-          ingredients: { type: "array", minItems: 1, items: SCHEMA_CONSTITUANT },
-          etapes: { type: "array", minItems: 1, items: { type: "string" } },
-          conservation: { type: "string" },
-          ordre_conseille: { type: "string" },
-        },
-        required: ["nom", "categorie", "portions", "ingredients", "etapes", "conservation", "ordre_conseille"],
-      },
-    },
-  },
-  required: ["bilan", "recettes"],
-};
-
-const CONSIGNES_RENDEZ_VOUS = `Tu es nutritionniste et cuisinier. Tu prépares le batch cooking de la semaine d'une personne atteinte d'hypercholestérolémie génétique, qui aime la cuisine africaine (mafé, fonio, attiéké, yassa, poisson braisé…).
-Rédige :
-- un Bilan de la semaine (bilan) : 3 à 6 phrases sur les 7 derniers jours au regard des Objectifs (d'abord les acides gras saturés, les fibres, le sucre et le sel), qui expliquent ce qui oriente les Recettes ;
-- des Recettes de déjeuners et dîners (categorie « repas ») de cuisine africaine, faciles à préparer en grande quantité et à conserver ;
-- une Recette de Petit-déjeuner nomade (categorie « petit_dejeuner_nomade ») : préparée à l'avance, elle se mange en marchant ou dans les transports ;
-- des idées de petit-déjeuner rapide (categorie « petit_dejeuner_rapide ») pour les autres matins.
-Pour chaque Recette : ingrédients avec leur quantité totale en g ou ml pour toutes les portions, un équivalent courant (« 2 oignons moyens ») et leurs nutriments pour cette quantité (calories en kcal ; protéines, glucides, sucres, lipides, acides gras saturés « ags », fibres, sel en g) ; étapes courtes ; conservation (réfrigérateur ou congélation, durée) ; ordre de consommation conseillé dans la semaine.
-Respecte exactement les nombres demandés. Ne repropose aucune Recette de la liste à éviter. Les Règles du médecin priment sur tes repères généraux.
-Réponds uniquement avec le JSON demandé.`;
-
-function decrireDemandeRendezVous(demande: DemandeRendezVous): string {
-  const { samedi, periode, objectifs, reglesDuMedecin, interdites, aRefaire, reglages } = demande;
-  const jours = periode.length === 0
-    ? "Aucun Repas enregistré."
-    : periode
-      .map(({ journee, totaux }) =>
-        `${journee} : ${NUTRIMENTS.map((n) => `${libelleDuNutriment(n)} ${totaux[n]} ${uniteDuNutriment(n)}`).join(", ")}`
-      )
-      .join("\n");
-  const cibles = objectifs
-    ? NUTRIMENTS.flatMap((n) => (objectifs[n] === null ? [] : [`${libelleDuNutriment(n)} ${objectifs[n]} ${uniteDuNutriment(n)}`])).join(", ")
-    : "aucun";
-  return [
-    `Samedi : ${samedi}.`,
-    `Totaux des 7 derniers jours (Journées renseignées) :\n${jours}`,
-    `Objectifs journaliers : ${cibles}.`,
-    `Règles du médecin (elles priment) :\n${decrireRegles(reglesDuMedecin)}`,
-    `À produire : ${reglages.recettes} Recettes « repas » couvrant ${reglages.portions} portions au total ; ` +
-    `1 Petit-déjeuner nomade de ${reglages.portionsNomade} portions ; ` +
-    `${IDEES_RAPIDES} idées de petit-déjeuner rapide pour ${reglages.matinsRapides} matins.`,
-    `Recettes à éviter (proposées ces 3 dernières semaines) : ${interdites.join(", ") || "aucune"}.`,
-    `Recettes appréciées, qui peuvent revenir : ${aRefaire.join(", ") || "aucune"}.`,
-  ].join("\n");
+  return iaAvec((_tache, { consignes, demande }, _nom, schema, photo) =>
+    appelerGemini(cle, modele, consignes, demande, schema, photo ?? null)
+  );
 }

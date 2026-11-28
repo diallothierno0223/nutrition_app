@@ -14,3 +14,4 @@ export * from "./notifications.ts";
 export * from "./sante.ts";
 export * from "./export.ts";
 export * from "./affichage.ts";
+export * from "./consignes.ts";

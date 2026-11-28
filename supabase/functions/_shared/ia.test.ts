@@ -1,0 +1,185 @@
+// Tests des modules partagés des Edge Functions qui ne dépendent pas de Deno à l'import (lancés par vitest dans Node).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { lireFichierDeConsignes, remplirDemande, type ObjectifsJournaliers } from "../../../noyau/index.ts";
+import { NOMS_DE_CONSIGNES, type NomDeConsignes } from "./consignes.ts";
+import {
+  MODELES_PAR_DEFAUT,
+  listeDeModeles,
+  valeursAnalyse,
+  valeursEstimation,
+  valeursRendezVous,
+  type DemandeAnalyseRepas,
+  type DemandeEstimationObjectifs,
+  type DemandeRendezVous,
+} from "./ia.ts";
+import { appelerOpenRouter, corpsDeRequete, lireReponse, schemaStrict, URL_OPENROUTER } from "./openrouter.ts";
+
+const fichier = (nom: NomDeConsignes) =>
+  lireFichierDeConsignes(readFileSync(join(import.meta.dirname, "..", "..", "..", "prompts", `${nom}.txt`), "utf8"));
+
+const OBJECTIFS: ObjectifsJournaliers = {
+  calories: 1959, proteines: 90, glucides: 330, sucres: 40, lipides: 85, ags: 18, fibres: 30, sel: 5,
+};
+const REGLE = { categorie: "a_eviter" as const, texte: "Huile de palme" };
+
+const ANALYSE: DemandeAnalyseRepas = {
+  description: "mafé au poulet et riz",
+  photo: null,
+  precision: null,
+  constituantsActuels: [],
+  typeDeRepas: "dejeuner",
+  objectifsRestants: OBJECTIFS,
+  reglesDuMedecin: [REGLE],
+};
+const ESTIMATION: DemandeEstimationObjectifs = {
+  profil: { taille_cm: 175, sexe: "homme", niveau_activite: "modere", date_naissance: "2004-03-03" } as never,
+  poidsKg: 71.8,
+  age: 22,
+  objectifsPersonnels: "",
+  objectifDePoids: { variationKg: 3, echeance: "2027-06-01" },
+  caloriesGardeFou: 2600,
+  reglesDuMedecin: [],
+};
+const RENDEZ_VOUS: DemandeRendezVous = {
+  samedi: "2026-11-28",
+  periode: [],
+  objectifs: OBJECTIFS,
+  reglesDuMedecin: [REGLE],
+  interdites: ["Yassa de poulet"],
+  aRefaire: [],
+  reglages: { recettes: 3, portions: 10, portionsNomade: 3, matinsRapides: 4 },
+};
+
+describe("fichiers de prompts/", () => {
+  it("existent, se lisent, et ont exactement les emplacements que le code remplit", () => {
+    const valeurs: Record<NomDeConsignes, Record<string, string>> = {
+      "analyse-repas": valeursAnalyse(ANALYSE),
+      "estimation-objectifs": valeursEstimation(ESTIMATION),
+      "rendez-vous-du-samedi": valeursRendezVous(RENDEZ_VOUS),
+    };
+    for (const nom of NOMS_DE_CONSIGNES) {
+      const lu = fichier(nom);
+      expect(lu.consignes.length).toBeGreaterThan(100);
+      expect(() => remplirDemande(lu.demande, valeurs[nom])).not.toThrow();
+    }
+  });
+
+  it("remplissent la demande d'analyse avec les données du Repas", () => {
+    const demande = remplirDemande(fichier("analyse-repas").demande, valeursAnalyse({ ...ANALYSE, precision: "sauce à part" }));
+    expect(demande).toContain("Type de repas : Déjeuner");
+    expect(demande).toContain("Description : mafé au poulet et riz");
+    expect(demande).toContain("sauce à part");
+    expect(demande).toContain("Huile de palme");
+    expect(demande).not.toContain("{{");
+  });
+
+  it("donnent au Rendez-vous les nombres des Réglages du samedi et les Recettes à éviter", () => {
+    const demande = remplirDemande(fichier("rendez-vous-du-samedi").demande, valeursRendezVous(RENDEZ_VOUS));
+    expect(demande).toContain("3 Recettes « repas » couvrant 10 portions");
+    expect(demande).toContain("Yassa de poulet");
+  });
+});
+
+describe("listes de modèles", () => {
+  it("lisent une liste séparée par des virgules, ou prennent la liste par défaut", () => {
+    expect(listeDeModeles(" a/b , c/d ,", [])).toEqual(["a/b", "c/d"]);
+    expect(listeDeModeles(undefined, MODELES_PAR_DEFAUT.analyse)).toEqual(MODELES_PAR_DEFAUT.analyse);
+    expect(listeDeModeles("", MODELES_PAR_DEFAUT.redaction)).toEqual(MODELES_PAR_DEFAUT.redaction);
+  });
+});
+
+describe("OpenRouter", () => {
+  const demande = {
+    cle: "cle-de-test",
+    modeles: ["m/premier", "m/secours"],
+    consignes: "Tu es nutritionniste.",
+    demande: "Description : riz",
+    nomDuSchema: "analyse_repas",
+    schema: { type: "object", properties: { a: { type: "object", properties: { b: { type: "number" } } } } },
+    image: { typeMime: "image/jpeg", octets: new Uint8Array([0xff, 0xd8, 0xff]) },
+    tokensMax: 4000,
+    delaiMs: 1000,
+  };
+
+  it("envoie la liste de modèles, les messages, la photo et le schéma strict, sans conservation des données", () => {
+    const corps = corpsDeRequete(demande) as Record<string, unknown>;
+    expect(corps.models).toEqual(["m/premier", "m/secours"]);
+    expect(corps.messages).toEqual([
+      { role: "system", content: "Tu es nutritionniste." },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Description : riz" },
+          { type: "image_url", image_url: { url: "data:image/jpeg;base64,/9j/" } },
+        ],
+      },
+    ]);
+    expect(corps.response_format).toEqual({
+      type: "json_schema",
+      json_schema: { name: "analyse_repas", strict: true, schema: schemaStrict(demande.schema) },
+    });
+    expect(corps.provider).toEqual({ require_parameters: true, data_collection: "deny" });
+    expect(corps.max_tokens).toBe(4000);
+  });
+
+  it("interdit les propriétés non déclarées à tous les niveaux du schéma (mode strict)", () => {
+    expect(schemaStrict(demande.schema)).toEqual({
+      type: "object",
+      additionalProperties: false,
+      properties: { a: { type: "object", additionalProperties: false, properties: { b: { type: "number" } } } },
+    });
+  });
+
+  it("lit le JSON répondu et le modèle qui a réellement répondu", () => {
+    expect(lireReponse({ model: "m/secours", choices: [{ message: { content: '{"ok":true}' } }], usage: { cost: 0.001 } })).toEqual({
+      json: { ok: true },
+      modele: "m/secours",
+      usage: { cost: 0.001 },
+    });
+  });
+
+  it("refuse une réponse vide ou un refus du modèle", () => {
+    expect(() => lireReponse({ choices: [{ message: { content: "" } }] })).toThrow(/vide/);
+    expect(() => lireReponse({ choices: [{ message: { content: null, refusal: "non" } }] })).toThrow(/refus/);
+  });
+
+  it("assemble une réponse livrée en plusieurs morceaux de texte", () => {
+    const corps = { choices: [{ message: { content: [{ type: "text", text: '{"a":' }, { type: "text", text: "1}" }] } }] };
+    expect(lireReponse(corps).json).toEqual({ a: 1 });
+  });
+
+  it("signale clairement une réponse coupée par la limite de tokens ou qui n'est pas du JSON", () => {
+    expect(() => lireReponse({ choices: [{ finish_reason: "length", message: { content: '{"a":' } }] })).toThrow(/limite/);
+    expect(() => lireReponse({ choices: [{ message: { content: "Voici le repas…" } }] })).toThrow(/JSON/);
+  });
+
+  it("n'envoie pas les contraintes numériques du schéma (refusées par certains fournisseurs ; le noyau les vérifie)", () => {
+    const schema = { type: "object", properties: { n: { type: "number", minimum: 0, exclusiveMinimum: 0 }, l: { type: "array", minItems: 1, items: { type: "string" } } } };
+    expect(schemaStrict(schema)).toEqual({
+      type: "object",
+      additionalProperties: false,
+      properties: { n: { type: "number" }, l: { type: "array", items: { type: "string" } } },
+    });
+  });
+
+  it("appelle l'API avec la clé et signale l'échec de toute la liste", async () => {
+    const appels: { url: string; init: RequestInit }[] = [];
+    const repondre = (statut: number, corps: unknown) =>
+      (async (url: string, init: RequestInit) => {
+        appels.push({ url, init });
+        return new Response(JSON.stringify(corps), { status: statut });
+      }) as unknown as typeof fetch;
+
+    const lu = await appelerOpenRouter(demande, repondre(200, { model: "m/premier", choices: [{ message: { content: "{}" } }] }));
+    expect(lu.modele).toBe("m/premier");
+    expect(appels[0]?.url).toBe(URL_OPENROUTER);
+    expect((appels[0]?.init.headers as Record<string, string>).Authorization).toBe("Bearer cle-de-test");
+
+    // Le message d'erreur reste court et sans texte du fournisseur : il est affiché dans la fiche du Repas.
+    await expect(appelerOpenRouter(demande, repondre(503, { error: { message: "surcharge" } }))).rejects.toThrow(
+      /^Aucun modèle n'a pu répondre \(503\)\.$/,
+    );
+  });
+});

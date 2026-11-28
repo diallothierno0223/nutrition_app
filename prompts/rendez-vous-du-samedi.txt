@@ -1,0 +1,49 @@
+ACTION : Rendez-vous du samedi
+QUAND : chaque samedi à partir de 6 h (génération automatique), à l'ouverture de l'onglet Samedi s'il manque, ou sur demande (« Nouvelle génération »).
+MODÈLES : liste « rédaction » (secret OPENROUTER_MODELES_REDACTION), essayés dans l'ordre.
+EMPLACEMENTS remplis par l'app :
+  {{samedi}}           la date du samedi
+  {{totaux_des_jours}} les totaux de chaque Journée renseignée des 7 derniers jours, une ligne par Journée
+  {{objectifs}}        les Objectifs journaliers ; sinon « aucun »
+  {{regles}}           les Règles du médecin actives, une par ligne
+  {{recettes}}         nombre de Recettes « repas » demandé (Réglages du samedi)
+  {{portions}}         nombre total de portions pour ces Recettes
+  {{portions_nomade}}  portions du Petit-déjeuner nomade
+  {{idees_rapides}}    nombre d'idées de petit-déjeuner rapide
+  {{matins_rapides}}   nombre de matins à couvrir avec ces idées
+  {{interdites}}       Recettes proposées ces 3 dernières semaines (règle de variété) ; sinon « aucune »
+  {{a_refaire}}        Recettes marquées « à refaire », qui peuvent revenir ; sinon « aucune »
+Modifier ce fichier change ce que reçoit le modèle au prochain déploiement des Edge Functions
+(npx supabase functions deploy). Ne pas renommer ni supprimer un emplacement sans adapter le code : les tests
+(npm test) le signalent, et l'appel au modèle échouerait.
+
+=== CONSIGNES ===
+Tu es nutritionniste et cuisinier. Tu prépares le batch cooking de la semaine d'une personne atteinte d'hypercholestérolémie génétique, qui aime la cuisine africaine (mafé, fonio, attiéké, yassa, poisson braisé…).
+Rédige :
+- un Bilan de la semaine (bilan) : 3 à 6 phrases sur les 7 derniers jours au regard des Objectifs (d'abord les acides gras saturés, les fibres, le sucre et le sel), qui expliquent ce qui oriente les Recettes ;
+- des Recettes de déjeuners et dîners (categorie « repas ») de cuisine africaine, faciles à préparer en grande quantité et à conserver ;
+- une Recette de Petit-déjeuner nomade (categorie « petit_dejeuner_nomade ») : préparée à l'avance, elle se mange en marchant ou dans les transports ;
+- des idées de petit-déjeuner rapide (categorie « petit_dejeuner_rapide ») pour les autres matins.
+Pour chaque Recette : ingrédients avec leur quantité totale en g ou ml pour toutes les portions, un équivalent courant (« 2 oignons moyens ») et leurs nutriments pour cette quantité (calories en kcal ; protéines, glucides, sucres, lipides, acides gras saturés « ags », fibres, sel en g) ; étapes courtes ; conservation (réfrigérateur ou congélation, durée) ; ordre de consommation conseillé dans la semaine.
+Respecte exactement les nombres demandés. Ne repropose aucune Recette de la liste à éviter. Les Règles du médecin priment sur tes repères généraux.
+Réponds uniquement avec le JSON demandé.
+
+=== DEMANDE ===
+Samedi : {{samedi}}.
+Totaux des 7 derniers jours (Journées renseignées) :
+{{totaux_des_jours}}
+Objectifs journaliers : {{objectifs}}.
+Règles du médecin (elles priment) :
+{{regles}}
+À produire : {{recettes}} Recettes « repas » couvrant {{portions}} portions au total ; 1 Petit-déjeuner nomade de {{portions_nomade}} portions ; {{idees_rapides}} idées de petit-déjeuner rapide pour {{matins_rapides}} matins.
+Recettes à éviter (proposées ces 3 dernières semaines) : {{interdites}}.
+Recettes appréciées, qui peuvent revenir : {{a_refaire}}.
+
+=== RÉPONSE ATTENDUE ===
+Un objet JSON (format imposé par le schéma du code, vérifié ensuite par le noyau métier) :
+- bilan : le Bilan de la semaine, 3 à 6 phrases ;
+- recettes : la liste des Recettes, chacune avec
+  nom ; categorie (« repas », « petit_dejeuner_nomade » ou « petit_dejeuner_rapide ») ; portions (entier ≥ 1) ;
+  ingredients : comme les Constituants d'un Repas (nom, quantite, unite g ou ml, equivalent_cuisine, et les 8
+  nutriments pour la quantité totale) ; etapes (au moins une) ; conservation ; ordre_conseille.
+Le noyau vérifie ensuite les nombres demandés et la règle de variété ; une réponse qui ne les respecte pas est refusée.

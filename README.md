@@ -55,7 +55,12 @@ npx supabase functions serve
 Toutes les demandes à l'IA passent par le port IA des Edge Functions (`supabase/functions/_shared/ia.ts`) :
 
 - `IA_MODE=factice` : réponses prédéfinies, utilisées par les tests et pour développer sans clé.
-- `IA_MODE=gemini` : API Gemini, avec `GEMINI_API_KEY` (clé Google AI Studio) et `GEMINI_MODELE` (défaut `gemini-3.8-flash`). En production : `npx supabase secrets set IA_MODE=gemini GEMINI_API_KEY=...`.
+- `IA_MODE=openrouter` : OpenRouter (ADR 0005), avec `OPENROUTER_API_KEY`. Deux listes de modèles, essayés dans l'ordre (bascule automatique sur toute erreur) : `OPENROUTER_MODELES_ANALYSE` (analyse des Repas) et `OPENROUTER_MODELES_REDACTION` (estimation des Objectifs, Rendez-vous du samedi), séparés par des virgules ; sans elles, les listes par défaut de `ia.ts`. Changer de modèle ne demande qu'un `secrets set`.
+- `IA_MODE=gemini` : API Gemini en direct, avec `GEMINI_API_KEY` et `GEMINI_MODELE` (défaut `gemini-3.8-flash`).
+
+**Consignes (prompts).** Le texte envoyé au modèle vit dans `prompts/`, un fichier par action (`analyse-repas.txt`, `estimation-objectifs.txt`, `rendez-vous-du-samedi.txt`) : en-tête (quand l'action est appelée, modèles, emplacements `{{…}}` remplis par l'app), `=== CONSIGNES ===`, `=== DEMANDE ===`, `=== RÉPONSE ATTENDUE ===`. Après une modification : `npm test` (vérifie les emplacements), puis `npx supabase functions deploy`. La fonction `sante` indique en ligne le mode IA et les consignes lues.
+
+**Clé OpenRouter.** Sur openrouter.ai : créer une clé avec une limite de dépense (budget visé : 3 € par mois), et refuser la conservation et l'entraînement sur les données dans les réglages de confidentialité. La requête l'exige aussi (`data_collection: "deny"`). En production : `npx supabase secrets set IA_MODE=openrouter OPENROUTER_API_KEY=...` (dans le terminal, jamais dans un fichier versionné).
 
 La clé n'existe que côté serveur, jamais dans l'app. Chaque réponse de l'IA est validée par le noyau métier avant d'être enregistrée.
 

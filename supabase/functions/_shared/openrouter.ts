@@ -1,0 +1,136 @@
+// Appel à OpenRouter (API compatible OpenAI) : une liste de modèles essayés dans l'ordre (bascule automatique sur
+// toute erreur), une réponse JSON imposée par un schéma, et seulement des fournisseurs qui respectent ce schéma et ne
+// conservent pas les données. Documentation lue le 27 novembre 2026 :
+// https://openrouter.ai/docs/guides/routing/model-fallbacks, https://openrouter.ai/docs/features/structured-outputs
+
+export const URL_OPENROUTER = "https://openrouter.ai/api/v1/chat/completions";
+
+export type ImageJointe = { typeMime: string; octets: Uint8Array };
+
+export type DemandeOpenRouter = {
+  cle: string;
+  modeles: string[];
+  consignes: string;
+  demande: string;
+  /** Nom court du schéma (lettres, chiffres, _), exigé par l'API. */
+  nomDuSchema: string;
+  schema: unknown;
+  image?: ImageJointe | null;
+  /** Plafond de tokens de la réponse : borne le coût d'un appel. */
+  tokensMax: number;
+  delaiMs: number;
+};
+
+export type ReponseOpenRouter = {
+  /** Le JSON brut de la réponse, à faire valider par le noyau métier. */
+  json: unknown;
+  /** Le modèle qui a réellement répondu (après bascule éventuelle). */
+  modele: string;
+  usage: { prompt_tokens?: number; completion_tokens?: number; cost?: number } | null;
+};
+
+/** Les octets en base64, par morceaux pour ne pas dépasser la pile avec une photo de plusieurs centaines de Ko. */
+export function enBase64(octets: Uint8Array): string {
+  let binaire = "";
+  for (let i = 0; i < octets.length; i += 0x8000) binaire += String.fromCharCode(...octets.subarray(i, i + 0x8000));
+  return btoa(binaire);
+}
+
+
+/** Contraintes de valeur que certains fournisseurs refusent en mode strict ; le noyau métier les vérifie après coup. */
+const CONTRAINTES_RETIREES = new Set(["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "minItems", "maxItems"]);
+
+/**
+ * Le schéma tel qu'envoyé en mode strict : chaque objet n'accepte que ses propriétés déclarées, et les contraintes de
+ * valeur sont retirées (sinon un fournisseur qui les refuse ferait échouer l'appel). Les schémas du code restent
+ * complets et lisibles ; la validation complète est celle du noyau.
+ */
+export function schemaStrict(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(schemaStrict);
+  if (typeof schema !== "object" || schema === null) return schema;
+  const copie: Record<string, unknown> = Object.fromEntries(
+    Object.entries(schema as Record<string, unknown>)
+      .filter(([cle]) => !CONTRAINTES_RETIREES.has(cle))
+      .map(([cle, valeur]) => [cle, cle === "properties" ? proprietesStrictes(valeur) : schemaStrict(valeur)]),
+  );
+  if (copie.type === "object") copie.additionalProperties = false;
+  return copie;
+}
+
+/** Les propriétés d'un objet : leurs noms ne sont pas des mots-clés de schéma (un champ pourrait s'appeler « minimum »). */
+function proprietesStrictes(proprietes: unknown): unknown {
+  if (typeof proprietes !== "object" || proprietes === null) return proprietes;
+  return Object.fromEntries(Object.entries(proprietes as Record<string, unknown>).map(([nom, s]) => [nom, schemaStrict(s)]));
+}
+
+export function corpsDeRequete(d: DemandeOpenRouter): unknown {
+  const contenu: unknown[] = [{ type: "text", text: d.demande }];
+  if (d.image) contenu.push({ type: "image_url", image_url: { url: `data:${d.image.typeMime};base64,${enBase64(d.image.octets)}` } });
+  return {
+    models: d.modeles,
+    messages: [
+      { role: "system", content: d.consignes },
+      { role: "user", content: contenu },
+    ],
+    response_format: { type: "json_schema", json_schema: { name: d.nomDuSchema, strict: true, schema: schemaStrict(d.schema) } },
+    // Seulement des fournisseurs qui appliquent le schéma, et aucun qui conserve ou réutilise les données.
+    provider: { require_parameters: true, data_collection: "deny" },
+    max_tokens: d.tokensMax,
+  };
+}
+
+type Choix = {
+  finish_reason?: string;
+  message?: { content?: string | { type?: string; text?: string }[] | null; refusal?: string | null };
+};
+
+/**
+ * Lit la réponse. Les échecs (refus, réponse vide, coupée ou qui n'est pas du JSON) deviennent des erreurs au message
+ * court : il est enregistré sur le Repas et affiché dans sa fiche.
+ */
+export function lireReponse(corps: unknown): ReponseOpenRouter {
+  const c = corps as { model?: string; usage?: ReponseOpenRouter["usage"]; choices?: Choix[] };
+  const choix = c.choices?.[0];
+  const message = choix?.message;
+  if (message?.refusal) throw new Error(`Le modèle a refusé de répondre (${message.refusal}).`);
+  const contenu = message?.content;
+  const texte = Array.isArray(contenu) ? contenu.map((p) => p.text ?? "").join("") : contenu;
+  if (!texte) throw new Error("Le modèle a renvoyé une réponse vide.");
+  if (choix?.finish_reason === "length") throw new Error("Réponse coupée par la limite de longueur.");
+  let json: unknown;
+  try {
+    json = JSON.parse(texte);
+  } catch {
+    throw new Error("Le modèle n'a pas répondu en JSON.");
+  }
+  return { json, modele: c.model ?? "inconnu", usage: c.usage ?? null };
+}
+
+export async function appelerOpenRouter(d: DemandeOpenRouter, envoyer: typeof fetch = fetch): Promise<ReponseOpenRouter> {
+  let reponse: Response;
+  try {
+    reponse = await envoyer(URL_OPENROUTER, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${d.cle}`,
+        // Nom de l'app dans le tableau de bord OpenRouter (les deux noms d'en-tête existent selon les pages de la doc).
+        "X-Title": "Suivi nutritionnel",
+        "X-OpenRouter-Title": "Suivi nutritionnel",
+      },
+      body: JSON.stringify(corpsDeRequete(d)),
+      signal: AbortSignal.timeout(d.delaiMs),
+    });
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") throw new Error(`Aucune réponse en ${d.delaiMs / 1000} s.`);
+    throw e;
+  }
+  if (!reponse.ok) {
+    // Toute la liste de modèles a échoué : OpenRouter renvoie l'erreur du dernier. Le détail va dans les journaux.
+    console.error(`OpenRouter ${reponse.status} :`, (await reponse.text()).slice(0, 1000));
+    throw new Error(`Aucun modèle n'a pu répondre (${reponse.status}).`);
+  }
+  const lue = lireReponse(await reponse.json());
+  console.info(`OpenRouter : ${d.nomDuSchema} par ${lue.modele}`, JSON.stringify(lue.usage));
+  return lue;
+}

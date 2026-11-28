@@ -155,3 +155,9 @@ _À éviter_ : Sauvegarde (pour l'export de l'app), backup, téléchargement
 **File d'envoi** :
 Les actions faites sans réseau (cocher une course, ajouter un article ou de l'eau, enregistrer un Repas depuis un Plat, saisir un Repas en attente), gardées sur le téléphone et envoyées dans l'ordre au retour du réseau. En attendant, l'écran les ajoute aux dernières valeurs synchronisées.
 _À éviter_ : Brouillons, synchronisation (pour la file elle-même), mode avion
+
+### IA
+
+**Consignes** :
+Le texte envoyé au modèle de langage pour une action (analyse d'un Repas, estimation des Objectifs, Rendez-vous du samedi) : un fichier par action dans `prompts/`, lisible et modifiable, avec les emplacements `{{…}}` que l'app remplit et la réponse attendue.
+_À éviter_ : Prompt (dans l'app et la documentation), instructions
