@@ -6,6 +6,7 @@ import { lireFichierDeConsignes, remplirDemande, type ObjectifsJournaliers } fro
 import { NOMS_DE_CONSIGNES, type NomDeConsignes } from "./consignes.ts";
 import {
   MODELES_PAR_DEFAUT,
+  lireAnalyseDeLIA,
   listeDeModeles,
   valeursAnalyse,
   valeursEstimation,
@@ -87,6 +88,20 @@ describe("fichiers de prompts/", () => {
     const demande = remplirDemande(fichier("rendez-vous-du-samedi").demande, valeursRendezVous(RENDEZ_VOUS));
     expect(demande).toContain("3 Recettes « repas » couvrant 10 portions");
     expect(demande).toContain("Yassa de poulet");
+  });
+});
+
+describe("lecture de l'analyse", () => {
+  it("dit clairement que l'IA n'a reconnu aucun aliment (description trop vague, photo sans repas)", () => {
+    const echec = (() => {
+      try {
+        lireAnalyseDeLIA({ constituants: [], commentaire: "Je ne vois pas de repas." });
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(echec).toBeInstanceOf(EchecIA);
+    expect(raisonPourLUtilisateur(echec)).toMatch(/aucun aliment/);
   });
 });
 

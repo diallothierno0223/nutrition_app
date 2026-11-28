@@ -12,7 +12,7 @@ import {
 } from "../../../noyau/index.ts";
 import { clePublique } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement, type PhotoDuRepas } from "../_shared/ia.ts";
-import { messageDEchecIA } from "../_shared/openrouter.ts";
+import { messageDEchecIA, raisonPourLUtilisateur } from "../_shared/openrouter.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
 const COLONNES_NUTRIMENTS = NUTRIMENTS.join(", ");
@@ -109,7 +109,9 @@ Deno.serve(async (requete) => {
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error("analyser-repas :", message);
-    await supabase.from("repas").update({ erreur_analyse: message }).eq("id", repas.id);
+    // Sur le Repas, la raison lisible (affichée dans sa fiche) ; le détail technique reste dans les journaux.
+    const raison = raisonPourLUtilisateur(e) ?? "erreur interne, réessaie plus tard";
+    await supabase.from("repas").update({ erreur_analyse: raison }).eq("id", repas.id);
     return Response.json({ erreur: messageDEchecIA("L'analyse", e) }, { status: 502 });
   }
 });

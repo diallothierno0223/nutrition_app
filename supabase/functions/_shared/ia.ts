@@ -337,13 +337,28 @@ function reponseLue<T>(lire: () => T): T {
   }
 }
 
+/**
+ * Lit l'analyse d'un Repas. Une liste de Constituants vide (description trop vague, photo sans repas) a sa propre
+ * raison : l'utilisateur sait quoi corriger.
+ */
+export function lireAnalyseDeLIA(brut: unknown) {
+  const constituants = (brut as { constituants?: unknown } | null)?.constituants;
+  if (Array.isArray(constituants) && constituants.length === 0) {
+    throw new EchecIA(
+      "Aucun Constituant reconnu.",
+      "l'IA n'a reconnu aucun aliment : précise ce que tu as mangé (plat, quantités), puis relance",
+    );
+  }
+  return reponseLue(() => lireAnalyseRepas(brut));
+}
+
 /** Les trois opérations, quel que soit le fournisseur : consignes de `prompts/`, puis lecture défensive du noyau. */
 function iaAvec(appeler: AppelModele): IA {
   return {
     async analyserRepas(demande) {
       const messages = await preparerMessages("analyse-repas", valeursAnalyse(demande));
       const brut = await appeler("analyse", messages, "analyse_repas", SCHEMA_ANALYSE, demande.photo);
-      return reponseLue(() => lireAnalyseRepas(brut));
+      return lireAnalyseDeLIA(brut);
     },
     async estimerObjectifs(demande) {
       const messages = await preparerMessages("estimation-objectifs", valeursEstimation(demande));

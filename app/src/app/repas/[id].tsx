@@ -134,8 +134,8 @@ export default function DetailRepas() {
       {repas.statut === "en_attente" ? (
         <Carte titre="Analyse en attente">
           <ThemedText themeColor="textSecondary">
-            {repas.erreur_analyse ? "L'analyse a échoué." : "L'analyse n'est pas encore faite."} Ce Repas n'est pas compté
-            dans les jauges.
+            {repas.erreur_analyse ? `L'analyse a échoué : ${repas.erreur_analyse}.` : "L'analyse n'est pas encore faite."} Ce
+            Repas n'est pas compté dans les jauges.
           </ThemedText>
         </Carte>
       ) : (
