@@ -1,0 +1,47 @@
+# Maintien en activité du projet Supabase (ticket 25) : trois appels par jour à ping(), pour que le projet gratuit ne
+# soit pas mis en pause après une semaine sans activité. Clé publique seulement (secrets du dépôt) : ping() ne donne
+# accès à rien d'autre. Un échec fait échouer le workflow, et GitHub prévient par e-mail.
+#
+# GitHub ne lance les workflows planifiés que depuis la branche par défaut (main), et les désactive dans un dépôt
+# public après 60 jours sans activité sur le dépôt (il prévient par e-mail avant) : voir docs/sauvegardes.md.
+name: Maintien en activité
+
+on:
+  schedule:
+    # Trois fois par jour (6 h 17, 14 h 17, 22 h 17 UTC) : la documentation parle de « quelques requêtes par jour ».
+    # L'heure exacte peut glisser selon la charge de GitHub.
+    - cron: "17 6,14,22 * * *"
+  workflow_dispatch: # lancement à la main depuis l'onglet Actions, pour vérifier
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Appeler ping()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "Secrets SUPABASE_URL et SUPABASE_PUBLISHABLE_KEY manquants dans le dépôt." >&2
+            exit 1
+          fi
+          # Sans barre oblique finale, pour ne pas obtenir « //rest/v1 ».
+          url="${SUPABASE_URL%/}/rest/v1/rpc/ping"
+          if ! reponse=$(curl --silent --show-error --fail-with-body --retry 3 --retry-delay 30 \
+            -X POST "$url" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}'); then
+            echo "Le projet ne répond pas (peut-être en pause) : $reponse" >&2
+            exit 1
+          fi
+          echo "Réponse : $reponse"
+          # ping() renvoie l'heure enregistrée, entre guillemets : « "2026-11-28T06:17:03.123+00:00" ».
+          case "$reponse" in
+            \"20*) echo "Projet actif." ;;
+            *) echo "Réponse inattendue : le projet est peut-être en pause." >&2; exit 1 ;;
+          esac

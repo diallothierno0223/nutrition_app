@@ -10,9 +10,21 @@ Application personnelle (un seul utilisateur) de suivi nutritionnel, centrée su
 Ce que l'utilisateur a mangé à un moment donné, décrit librement en texte et/ou en photo, puis décomposé en Constituants.
 _À éviter_ : Plat (sauf pour un Repas réutilisable), entrée, saisie
 
+**Note** :
+Le texte facultatif qui accompagne la photo d'un Repas (huile, cuisson, sauce, quantité). Elle tient la place de la description texte et l'IA la lit avec la photo.
+_À éviter_ : Légende, commentaire (réservé au Commentaire du repas)
+
 **Constituant** :
 Un aliment d'un Repas, avec sa quantité estimée et ses valeurs nutritionnelles. Les totaux d'un Repas sont la somme de ses Constituants.
 _À éviter_ : Ingrédient, aliment, composant
+
+**Équivalent en cuisine** :
+La quantité d'un Constituant exprimée avec un ustensile (« 1 louche », « 2 c. à soupe »). Corriger la quantité ou le nombre d'ustensiles recalcule les nutriments en proportion, sans nouvelle analyse.
+_À éviter_ : Mesure (réservé à la Pesée), portion
+
+**Précision** :
+Un texte ajouté après coup à un Repas pour corriger son analyse (« j'ai ajouté une cuillère d'huile »). Elle est conservée et relue à chaque relance de l'analyse, qui régénère les Constituants et le Commentaire.
+_À éviter_ : Note (réservé à la photo), correction
 
 **Plat** :
 Un modèle réutilisable de Repas (par exemple un plat de batch cooking), avec ses Constituants pour une portion. Réutiliser un Plat en copie les Constituants dans un nouveau Repas ; modifier le Plat ne change jamais les Repas déjà enregistrés.
@@ -31,7 +43,7 @@ L'eau et les boissons sans calories (thé, tisane non sucrés) bues pendant une 
 _À éviter_ : Boissons
 
 **Repas en attente** :
-Un Repas saisi sans réseau, pas encore analysé par l'IA. Il n'est pas compté dans les jauges.
+Un Repas pas encore analysé par l'IA : saisi sans réseau, ou dont l'analyse a échoué. Il n'est pas compté dans les jauges. Saisi sans réseau, il est envoyé et analysé automatiquement au retour du réseau ; sinon, l'analyse se relance depuis sa fiche.
 _À éviter_ : Brouillon, repas hors ligne
 
 **Type de repas** :
@@ -57,15 +69,31 @@ _À éviter_ : 7 derniers jours (c'est la Période d'analyse)
 ### Objectifs
 
 **Profil** :
-Les données corporelles et personnelles de l'utilisateur (poids, taille, etc.) qui servent à calculer les Objectifs.
+Les données corporelles et personnelles de l'utilisateur (poids, taille, âge, sexe, niveau d'activité) qui servent à estimer les Objectifs journaliers.
 _À éviter_ : Compte, fiche patient
 
+**Objectifs personnels** :
+Ce que l'utilisateur veut obtenir, en texte libre (« réduire le sucre », « prendre 2 kg en 6 mois »). L'IA s'en sert pour estimer les Objectifs journaliers.
+_À éviter_ : Buts, souhaits, Objectifs (seul, ambigu avec Objectifs journaliers)
+
+**Estimation des Objectifs** :
+La proposition d'Objectifs journaliers faite par l'IA à partir du Profil, des Objectifs personnels et des Règles du médecin. Elle ne s'applique qu'après validation de l'utilisateur.
+_À éviter_ : Calcul des objectifs, recommandation
+
 **Pesée** :
-Une mesure datée du poids de l'utilisateur. Le poids du Profil est celui de la dernière Pesée.
+Une mesure datée du poids de l'utilisateur, une par Journée. Le poids du Profil est celui de la dernière Pesée. Une mesure lue dans Health Connect devient une Pesée seulement si la Journée n'en a pas déjà une (la Pesée existante, saisie à la main ou déjà importée, n'est jamais remplacée).
 _À éviter_ : Mesure, relevé
 
+**Pas du jour** :
+Le nombre de pas depuis minuit, lu dans Health Connect et seulement affiché : l'activité n'ajuste jamais les Objectifs journaliers.
+_À éviter_ : Activité (trop large), calories dépensées
+
+**Notification du soir** :
+Le rappel avant le dîner, avec ce qui reste dans les Plafonds et Plages, les Cibles à compléter et l'eau qui manque, recalculé après chaque Repas ou ajout d'eau.
+_À éviter_ : Alerte, rappel du soir
+
 **Objectif de poids** :
-La variation de poids visée et son échéance (par exemple +2 kg en 6 mois), qui ajuste l'Objectif journalier de calories.
+La variation de poids visée et son échéance (par exemple +2 kg en 6 mois), chiffrée pour la courbe de poids. Elle complète les Objectifs personnels.
 _À éviter_ : But, cible de poids
 
 **Objectif journalier** :
@@ -77,7 +105,7 @@ L'Objectif journalier multiplié par 7. Il n'est jamais saisi directement.
 _À éviter_ : Quota hebdo
 
 **Plafond** :
-Un Objectif journalier à ne pas dépasser (AGS, Sel).
+Un Objectif journalier à ne pas dépasser (AGS, Sucres, Sel).
 _À éviter_ : Limite, maximum
 
 **Cible** :
@@ -117,3 +145,19 @@ _À éviter_ : Panier, liste d'achats
 **Période d'analyse** :
 Les 7 Journées qui précèdent le samedi (du samedi précédent au vendredi), sur lesquelles se fondent les suggestions de la semaine.
 _À éviter_ : Semaine écoulée, lundi–vendredi
+
+### Données
+
+**Export** :
+La copie de toutes les données du compte, en un ZIP de tableaux CSV (un par table) que l'utilisateur enregistre hors de l'app, avec les photos des Repas si l'option « Inclure les photos » est activée (sinon listées par lien temporaire). C'est la seule sauvegarde : la base gratuite n'en fait pas.
+_À éviter_ : Sauvegarde (pour l'export de l'app), backup, téléchargement
+
+**File d'envoi** :
+Les actions faites sans réseau (cocher une course, ajouter un article ou de l'eau, enregistrer un Repas depuis un Plat, saisir un Repas en attente), gardées sur le téléphone et envoyées dans l'ordre au retour du réseau. En attendant, l'écran les ajoute aux dernières valeurs synchronisées.
+_À éviter_ : Brouillons, synchronisation (pour la file elle-même), mode avion
+
+### IA
+
+**Consignes** :
+Le texte envoyé au modèle de langage pour une action (analyse d'un Repas, estimation des Objectifs, Rendez-vous du samedi) : un fichier par action dans `prompts/`, lisible et modifiable, avec les emplacements `{{…}}` que l'app remplit et la réponse attendue.
+_À éviter_ : Prompt (dans l'app et la documentation), instructions

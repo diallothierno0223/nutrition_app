@@ -9,11 +9,12 @@ export default function Onglets() {
 
   return (
     <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      backgroundColor={colors.carte}
+      indicatorColor={colors.backgroundSelected}
+      iconColor={{ default: colors.textSecondary, selected: colors.accent }}
+      labelStyle={{ default: { color: colors.textSecondary }, selected: { color: colors.accent, fontWeight: "700" } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Dashboard</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Accueil</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="gauge.with.needle" md="dashboard" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="saisie">
@@ -24,13 +25,13 @@ export default function Onglets() {
         <NativeTabs.Trigger.Label>Objectifs</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="target" md="target" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="regles">
-        <NativeTabs.Trigger.Label>Médecin</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="stethoscope" md="medical_services" />
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="samedi">
         <NativeTabs.Trigger.Label>Samedi</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="cart" md="shopping_cart" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="reglages">
+        <NativeTabs.Trigger.Label>Réglages</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="gearshape" md="settings" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

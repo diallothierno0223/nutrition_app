@@ -465,6 +465,26 @@
     // },
   },
 
+  // generer-rendez-vous est aussi appelée par pg_cron avec la clé secrète `sb_secret_…`, qui n'est pas un JWT : la
+  // passerelle la refuserait. La fonction vérifie elle-même chaque appel (clé secrète, ou session de l'utilisateur).
+  // Les consignes de l'IA (`prompts/`, à la racine) sont lues au moment de l'appel : elles doivent être embarquées avec
+  // chaque fonction qui parle au modèle (et `sante`, qui vérifie qu'elles se lisent).
+  "functions": {
+    "analyser-repas": {
+      "static_files": ["../prompts/*.txt"]
+    },
+    "estimer-objectifs": {
+      "static_files": ["../prompts/*.txt"]
+    },
+    "generer-rendez-vous": {
+      "verify_jwt": false,
+      "static_files": ["../prompts/*.txt"]
+    },
+    "sante": {
+      "static_files": ["../prompts/*.txt"]
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
