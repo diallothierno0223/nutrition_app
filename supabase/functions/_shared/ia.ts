@@ -373,9 +373,11 @@ function iaAvec(appeler: AppelModele): IA {
   };
 }
 
-/** Listes par défaut (prix OpenRouter du 27 novembre 2026, ticket 27) ; à confirmer par le banc d'essai (ticket 28). */
+/** Listes par défaut (prix OpenRouter du 27 novembre 2026, ticket 27). */
 export const MODELES_PAR_DEFAUT = {
-  analyse: ["openai/gpt-6.1-terra", "google/gemini-4-hydrogen", "anthropic/claude-haiku-5.5"],
+  // Banc d'essai du 30/11/2026 (docs/banc-d-essai-modeles.md) : Terra le plus juste ; Haiku puis Luna en secours,
+  // aussi justes que Gemini pour bien moins cher (Luna moins fiable sur photo, d'où la dernière place).
+  analyse: ["openai/gpt-6.1-terra", "anthropic/claude-haiku-5.5", "openai/gpt-6-luna"],
   // Rédaction : Sonnet en dernier secours, sa réflexion obligatoire coûtait environ 0,15 $ par Rendez-vous (28/11/2026).
   redaction: ["openai/gpt-6.1-terra", "anthropic/claude-haiku-5.5", "anthropic/claude-sonnet-5.5"],
 };

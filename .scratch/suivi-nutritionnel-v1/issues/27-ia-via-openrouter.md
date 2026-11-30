@@ -17,7 +17,7 @@ Modèles retenus au départ (prix OpenRouter du 27 novembre 2026, à confirmer p
 
 | Tâche | Modèles, dans l'ordre | Coût estimé |
 |---|---|---|
-| Analyse d'un Repas (environ 150 par mois) | `openai/gpt-6.1-terra`, `google/gemini-4-hydrogen`, `anthropic/claude-haiku-5.5` | 1,50 à 2 $ par mois |
+| Analyse d'un Repas (environ 150 par mois) | `openai/gpt-6.1-terra`, `anthropic/claude-haiku-5.5`, `openai/gpt-6-luna` (banc d'essai du 30/11/2026) | environ 0,80 $ par mois |
 | Rendez-vous du samedi, estimation des Objectifs (environ 5 par mois) | `openai/gpt-6.1-terra`, `anthropic/claude-haiku-5.5`, `anthropic/claude-sonnet-5.5` (Sonnet relégué le 28/11 : sa réflexion obligatoire coûtait environ 0,15 $ par Rendez-vous ; effort de réflexion « low » pour toutes les tâches) | quelques centimes |
 
 - [x] Mode `openrouter` dans le port IA (`supabase/functions/_shared/ia.ts`), à côté de `factice` et `gemini` ; mêmes consignes, mêmes schémas, mêmes validations par le noyau.
