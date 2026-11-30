@@ -12,12 +12,12 @@ Repas du jour : une petite cuillère de sucre dans un café, une banane, du lait
 
 Aujourd'hui, le nutriment « sucres » additionne tous les sucres, et l'Objectif de sucre est un plafond unique. Un fruit ou un verre de lait suffit donc à faire passer la jauge au rouge, ce qui n'a pas de sens nutritionnel et décourage de manger des fruits.
 
-## À rechercher d'abord (skill research, sources primaires)
+## À rechercher d'abord (fait le 30/11/2026 : voir `docs/sucres.md`)
 
-- [ ] Ce que distinguent les recommandations : sucres ajoutés, « sucres libres » (OMS, qui y inclut miel, sirops et jus de fruits) et sucres naturellement présents dans les fruits entiers, le lait et les légumes.
-- [ ] Les limites journalières recommandées pour chaque catégorie (OMS, ANSES, EFSA…), et si les sucres naturels ont une limite.
-- [ ] Le cas particulier de l'hypercholestérolémie génétique : les recommandations sur les sucres sont-elles différentes (triglycérides, poids) ?
-- [ ] Ce que donnent les tables de composition (table FAO ouest-africaine du ticket 29, Ciqual) : ont-elles une colonne « sucres ajoutés », ou seulement « sucres totaux » ?
+- [x] Ce que distinguent les recommandations : sucres ajoutés, « sucres libres » (OMS, qui y inclut miel, sirops et jus de fruits) et sucres naturellement présents dans les fruits entiers, le lait et les légumes.
+- [x] Les limites journalières recommandées pour chaque catégorie (OMS, ANSES, EFSA…), et si les sucres naturels ont une limite.
+- [x] Le cas particulier de l'hypercholestérolémie génétique : les recommandations sur les sucres sont-elles différentes (triglycérides, poids) ?
+- [x] Ce que donnent les tables de composition (table FAO ouest-africaine du ticket 29, Ciqual) : ont-elles une colonne « sucres ajoutés », ou seulement « sucres totaux » ?
 
 ## Pistes à trancher après la recherche (grill)
 
