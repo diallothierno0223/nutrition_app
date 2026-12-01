@@ -38,16 +38,18 @@ describe("Semaine", () => {
 describe("Objectif hebdomadaire", () => {
   it("vaut 7 fois l'Objectif journalier, et reste vide sans Objectif", () => {
     const journaliers: ObjectifsJournaliers = {
-      calories: 2200, proteines: 90, glucides: 300, sucres: 45.5, lipides: 75, ags: 18, fibres: 30, sel: null,
+      calories: 2200, proteines: 90, glucides: 300, sucres_libres: 45.5, lipides: 75, ags: 18, fibres: 30, sel: null,
     };
     expect(objectifsHebdomadaires(journaliers)).toEqual({
-      calories: 15400, proteines: 630, glucides: 2100, sucres: 318.5, lipides: 525, ags: 126, fibres: 210, sel: null,
+      calories: 15400, proteines: 630, glucides: 2100, sucres_libres: 318.5, lipides: 525, ags: 126, fibres: 210, sel: null,
     });
   });
 });
 
 describe("moyenne globale", () => {
-  const jour = (calories: number) => ({ calories, proteines: 0, glucides: 0, sucres: 0, lipides: 0, ags: 3, fibres: 0, sel: 0 });
+  const jour = (calories: number) => ({
+    calories, proteines: 0, glucides: 0, sucres: 0, sucres_libres: 0, lipides: 0, ags: 3, fibres: 0, sel: 0,
+  });
 
   it("ne compte que les Journées où un Repas est enregistré", () => {
     // Période de 30 jours, mais seulement 2 Journées renseignées : les oublis ne font pas baisser la moyenne.

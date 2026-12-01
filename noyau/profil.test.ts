@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  NUTRIMENTS,
+  NUTRIMENTS_AVEC_OBJECTIF,
   SEUIL_ECART_GARDE_FOU,
   SEXES,
   ageA,
@@ -53,16 +53,23 @@ describe("écart avec le garde-fou", () => {
 
 describe("lecture d'une Estimation des Objectifs par l'IA", () => {
   const estimationValide = Object.fromEntries(
-    NUTRIMENTS.map((n) => [n, { valeur: 100, justification: `Pour ${n}.` }]),
+    NUTRIMENTS_AVEC_OBJECTIF.map((n) => [n, { valeur: 100, justification: `Pour ${n}.` }]),
   );
 
   it("accepte une estimation complète", () => {
     expect(lireEstimationObjectifs({ objectifs: estimationValide })).toEqual(estimationValide);
   });
 
+  it("ignore un Objectif de sucres totaux (affichés pour information seulement)", () => {
+    const avecSucres = { ...estimationValide, sucres: { valeur: 90, justification: "x" } };
+    expect(lireEstimationObjectifs({ objectifs: avecSucres })).toEqual(estimationValide);
+  });
+
   it("refuse un nutriment manquant ou une valeur non positive", () => {
     const { sel: _sel, ...sansSel } = estimationValide;
     expect(() => lireEstimationObjectifs({ objectifs: sansSel })).toThrow(/sel/);
+    const { sucres_libres: _libres, ...sansLibres } = estimationValide;
+    expect(() => lireEstimationObjectifs({ objectifs: sansLibres })).toThrow(/sucres_libres/);
     expect(() =>
       lireEstimationObjectifs({ objectifs: { ...estimationValide, ags: { valeur: 0, justification: "x" } } }),
     ).toThrow(/ags/);

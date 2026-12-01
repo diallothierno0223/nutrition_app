@@ -63,9 +63,19 @@ describe("jauge d'Hydratation (Cible)", () => {
 describe("Objectifs restants", () => {
   it("retire du jour ce qui est déjà consommé, nutriment par nutriment", () => {
     const restants = objectifsRestants(
-      { calories: 2500, proteines: 90, glucides: null, sucres: 40, lipides: 85, ags: 20, fibres: 30, sel: 5 },
-      { calories: 1200, proteines: 40, glucides: 150, sucres: 45, lipides: 50, ags: 22, fibres: 10.5, sel: 2 },
+      { calories: 2500, proteines: 90, glucides: null, sucres_libres: 40, lipides: 85, ags: 20, fibres: 30, sel: 5 },
+      { calories: 1200, proteines: 40, glucides: 150, sucres: 60, sucres_libres: 45, lipides: 50, ags: 22, fibres: 10.5, sel: 2 },
     );
-    expect(restants).toEqual({ calories: 1300, proteines: 50, glucides: null, sucres: -5, lipides: 35, ags: -2, fibres: 19.5, sel: 3 });
+    // Les sucres totaux n'ont pas d'Objectif : ils n'ont pas de reste.
+    expect(restants).toEqual({
+      calories: 1300, proteines: 50, glucides: null, sucres_libres: -5, lipides: 35, ags: -2, fibres: 19.5, sel: 3,
+    });
+  });
+});
+
+describe("jauge des Sucres libres (Plafond)", () => {
+  it("passe au rouge au-delà de son plafond", () => {
+    expect(etatDeJauge("sucres_libres", 51, 50).etat).toBe("depasse");
+    expect(etatDeJauge("sucres_libres", 5, 50).etat).toBe("normal");
   });
 });

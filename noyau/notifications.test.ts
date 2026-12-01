@@ -8,16 +8,18 @@ import {
 } from "./index.ts";
 
 const OBJECTIFS: ObjectifsJournaliers = {
-  calories: 2200, proteines: 90, glucides: 300, sucres: 45, lipides: 75, ags: 18, fibres: 30, sel: 5,
+  calories: 2200, proteines: 90, glucides: 300, sucres_libres: 55, lipides: 75, ags: 18, fibres: 30, sel: 5,
 };
 const consomme = (v: Partial<ValeursNutritionnelles>): ValeursNutritionnelles => ({
-  calories: 0, proteines: 0, glucides: 0, sucres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0, ...v,
+  calories: 0, proteines: 0, glucides: 0, sucres: 0, sucres_libres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0, ...v,
 });
 
 describe("notification du soir", () => {
   it("donne les quotas restants, les Cibles non atteintes et l'eau qui manque", () => {
     const contenu = contenuDeNotification("soir", {
-      totaux: consomme({ calories: 1550, proteines: 70, glucides: 220, sucres: 35, lipides: 60, ags: 14.2, fibres: 18, sel: 3.8 }),
+      totaux: consomme({
+        calories: 1550, proteines: 70, glucides: 220, sucres: 60, sucres_libres: 45, lipides: 60, ags: 14.2, fibres: 18, sel: 3.8,
+      }),
       objectifs: OBJECTIFS,
       eauMl: 1500,
       objectifEauMl: 2000,
@@ -25,7 +27,7 @@ describe("notification du soir", () => {
     expect(contenu).toEqual({
       titre: "Avant le dîner",
       corps:
-        "Reste : 650 kcal, glucides 80 g, sucres 10 g, lipides 15 g, AGS 3,8 g, sel 1,2 g.\n" +
+        "Reste : 650 kcal, glucides 80 g, sucres libres 10 g, lipides 15 g, AGS 3,8 g, sel 1,2 g.\n" +
         "À compléter : protéines 20 g, fibres 12 g.\n" +
         "Eau : encore 0,5 L.",
     });
@@ -33,18 +35,30 @@ describe("notification du soir", () => {
 
   it("signale les Plafonds déjà dépassés", () => {
     const { corps } = contenuDeNotification("soir", {
-      totaux: consomme({ calories: 2000, proteines: 95, glucides: 280, sucres: 50, lipides: 70, ags: 21, fibres: 31, sel: 4 }),
+      totaux: consomme({
+        calories: 2000, proteines: 95, glucides: 280, sucres: 70, sucres_libres: 60, lipides: 70, ags: 21, fibres: 31, sel: 4,
+      }),
       objectifs: OBJECTIFS,
       eauMl: 2000,
       objectifEauMl: 2000,
     });
-    expect(corps).toBe("Reste : 200 kcal, glucides 20 g, lipides 5 g, sel 1 g.\nDéjà dépassé : sucres, AGS.");
+    expect(corps).toBe("Reste : 200 kcal, glucides 20 g, lipides 5 g, sel 1 g.\nDéjà dépassé : sucres libres, AGS.");
+  });
+
+  it("ne dit rien des sucres totaux, même nombreux (fruits, lait)", () => {
+    const { corps } = contenuDeNotification("soir", {
+      totaux: consomme({ calories: 1500, sucres: 120, sucres_libres: 5 }),
+      objectifs: { ...OBJECTIFS, glucides: null, lipides: null, ags: null, sel: null, proteines: null, fibres: null },
+      eauMl: 0,
+      objectifEauMl: null,
+    });
+    expect(corps).toBe("Reste : 700 kcal, sucres libres 50 g.");
   });
 
   it("ne parle que des nutriments qui ont un Objectif", () => {
     const { corps } = contenuDeNotification("soir", {
       totaux: consomme({ calories: 1000 }),
-      objectifs: { ...OBJECTIFS, glucides: null, sucres: null, lipides: null, ags: null, sel: null, proteines: null, fibres: null },
+      objectifs: { ...OBJECTIFS, glucides: null, sucres_libres: null, lipides: null, ags: null, sel: null, proteines: null, fibres: null },
       eauMl: 0,
       objectifEauMl: null,
     });
@@ -54,7 +68,7 @@ describe("notification du soir", () => {
   it("félicite quand tout est atteint", () => {
     const { corps } = contenuDeNotification("soir", {
       totaux: consomme({ calories: 2200, proteines: 90, glucides: 300, sucres: 10, lipides: 75, ags: 5, fibres: 30, sel: 2 }),
-      objectifs: { ...OBJECTIFS, sucres: null, ags: null, sel: null },
+      objectifs: { ...OBJECTIFS, sucres_libres: null, ags: null, sel: null },
       eauMl: 2500,
       objectifEauMl: 2000,
     });

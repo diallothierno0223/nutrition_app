@@ -60,7 +60,7 @@ describe("règle de variété", () => {
 
 const ingredient = (nom: string, calories: number): Constituant => ({
   nom, quantite: 100, unite: "g", equivalent_cuisine: "", calories,
-  proteines: 10, glucides: 10, sucres: 1, lipides: 5, ags: 1, fibres: 2, sel: 0.5,
+  proteines: 10, glucides: 10, sucres: 1, sucres_libres: 0.5, lipides: 5, ags: 1, fibres: 2, sel: 0.5,
 });
 
 const recette = (nom: string, categorie: string, portions: number) => ({

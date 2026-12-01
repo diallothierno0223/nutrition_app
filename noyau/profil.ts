@@ -1,5 +1,5 @@
 // Profil, formule garde-fou et Estimation des Objectifs par l'IA (ADR 0004).
-import { NUTRIMENTS, type Nutriment } from "./nutriments.ts";
+import { NUTRIMENTS_AVEC_OBJECTIF, type NutrimentAvecObjectif } from "./nutriments.ts";
 
 export const SEXES = ["homme", "femme"] as const;
 export type Sexe = (typeof SEXES)[number];
@@ -62,8 +62,8 @@ export function ecartAvecGardeFou(caloriesProposees: number, reference: number):
   return { pourcentage, alerte: Math.abs(pourcentage) > SEUIL_ECART_GARDE_FOU };
 }
 
-/** L'Estimation des Objectifs : une valeur et une justification par nutriment. */
-export type EstimationObjectifs = Record<Nutriment, { valeur: number; justification: string }>;
+/** L'Estimation des Objectifs : une valeur et une justification par nutriment qui peut avoir un Objectif. */
+export type EstimationObjectifs = Record<NutrimentAvecObjectif, { valeur: number; justification: string }>;
 
 class EstimationInvalide extends Error {
   constructor(detail: string) {
@@ -79,7 +79,7 @@ export function lireEstimationObjectifs(brut: unknown): EstimationObjectifs {
   if (!estObjet(brut) || !estObjet(brut.objectifs)) throw new EstimationInvalide("« objectifs » manquant");
   const objectifs = brut.objectifs;
   const estimation = {} as EstimationObjectifs;
-  for (const n of NUTRIMENTS) {
+  for (const n of NUTRIMENTS_AVEC_OBJECTIF) {
     const entree = objectifs[n];
     if (!estObjet(entree)) throw new EstimationInvalide(`« ${n} » manquant`);
     const { valeur, justification } = entree;

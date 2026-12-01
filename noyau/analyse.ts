@@ -48,6 +48,9 @@ export function lireConstituant(brut: unknown): Constituant {
     equivalent_cuisine: texte(brut, "equivalent_cuisine"),
   } as Constituant;
   for (const n of NUTRIMENTS) constituant[n] = nombrePositif(brut, n);
+  // Un sucre libre est aussi un sucre : au-delà des sucres totaux (arrondi, confusion de l'IA), la part libre est
+  // ramenée aux sucres totaux plutôt que de refuser toute l'analyse (comme le Commentaire ramené à 10 lignes).
+  constituant.sucres_libres = Math.min(constituant.sucres_libres, constituant.sucres);
   return constituant;
 }
 

@@ -10,6 +10,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
   NUTRIMENTS,
+  NUTRIMENTS_AVEC_OBJECTIF,
   ajouterJours,
   periodeDAnalyse,
   platDUnePortion,
@@ -28,6 +29,8 @@ import { messageDEchecIA } from "../_shared/openrouter.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
 const COLONNES_NUTRIMENTS = NUTRIMENTS.join(", ");
+// Les Sucres totaux n'ont pas d'Objectif (ticket 33).
+const COLONNES_OBJECTIFS = NUTRIMENTS_AVEC_OBJECTIF.join(", ");
 
 type Generation = { rendez_vous_id: string; samedi: string; genere: boolean };
 
@@ -87,7 +90,7 @@ export async function genererPourUtilisateur(
       .gte("journee", periode[0]!)
       .lte("journee", periode[6]!)
       .order("journee"),
-    admin.from("objectifs_journaliers").select(COLONNES_NUTRIMENTS).eq("user_id", userId).maybeSingle(),
+    admin.from("objectifs_journaliers").select(COLONNES_OBJECTIFS).eq("user_id", userId).maybeSingle(),
     admin
       .from("reglages")
       .select("samedi_recettes, samedi_portions, samedi_portions_nomade, samedi_matins_rapides")

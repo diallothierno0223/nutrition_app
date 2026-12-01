@@ -6,6 +6,9 @@ import { lireFichierDeConsignes, remplirDemande, type ObjectifsJournaliers } fro
 import { NOMS_DE_CONSIGNES, type NomDeConsignes } from "./consignes.ts";
 import {
   MODELES_PAR_DEFAUT,
+  SCHEMA_ANALYSE,
+  SCHEMA_ESTIMATION,
+  SCHEMA_RENDEZ_VOUS,
   lireAnalyseDeLIA,
   listeDeModeles,
   valeursAnalyse,
@@ -29,7 +32,7 @@ const fichier = (nom: NomDeConsignes) =>
   lireFichierDeConsignes(readFileSync(join(import.meta.dirname, "..", "..", "..", "prompts", `${nom}.txt`), "utf8"));
 
 const OBJECTIFS: ObjectifsJournaliers = {
-  calories: 1959, proteines: 90, glucides: 330, sucres: 40, lipides: 85, ags: 18, fibres: 30, sel: 5,
+  calories: 1959, proteines: 90, glucides: 330, sucres_libres: 48, lipides: 85, ags: 18, fibres: 30, sel: 5,
 };
 const REGLE = { categorie: "a_eviter" as const, texte: "Huile de palme" };
 
@@ -88,6 +91,43 @@ describe("fichiers de prompts/", () => {
     const demande = remplirDemande(fichier("rendez-vous-du-samedi").demande, valeursRendezVous(RENDEZ_VOUS));
     expect(demande).toContain("3 Recettes « repas » couvrant 10 portions");
     expect(demande).toContain("Yassa de poulet");
+  });
+});
+
+describe("sucres libres et sucres totaux (ticket 33)", () => {
+  it("demandent à l'IA les sucres libres de chaque Constituant et de chaque ingrédient de Recette", () => {
+    expect(SCHEMA_ANALYSE.properties.constituants.items.required).toContain("sucres_libres");
+    expect(SCHEMA_RENDEZ_VOUS.properties.recettes.items.properties.ingredients.items.required).toContain("sucres_libres");
+  });
+
+  it("ne demandent un Objectif que pour les sucres libres, jamais pour les sucres totaux", () => {
+    expect(SCHEMA_ESTIMATION.properties.objectifs.required).toContain("sucres_libres");
+    expect(SCHEMA_ESTIMATION.properties.objectifs.required).not.toContain("sucres");
+  });
+
+  it("donnent à l'analyse ce qui reste de sucres libres", () => {
+    expect(valeursAnalyse(ANALYSE).objectifs_restants).toContain("Sucres libres : reste 48 g");
+  });
+
+  it("donnent au Rendez-vous les sucres totaux et libres des Journées, et le plafond de sucres libres", () => {
+    const valeurs = valeursRendezVous({
+      ...RENDEZ_VOUS,
+      periode: [{
+        journee: "2026-11-23",
+        totaux: { calories: 1800, proteines: 80, glucides: 250, sucres: 47.5, sucres_libres: 5, lipides: 70, ags: 15, fibres: 25, sel: 4 },
+      }],
+    });
+    expect(valeurs.totaux_des_jours).toContain("Sucres totaux 47.5 g, Sucres libres 5 g");
+    expect(valeurs.objectifs).toContain("Sucres libres 48 g");
+  });
+
+  it("expliquent à l'IA comment classer les sucres libres, et proposent le plafond de l'OMS", () => {
+    const analyse = fichier("analyse-repas").consignes;
+    for (const repere of ["sucres_libres", "jus", "miel", "fruit entier", "lait nature", "lait concentré sucré"]) {
+      expect(analyse).toContain(repere);
+    }
+    expect(fichier("estimation-objectifs").consignes).toMatch(/sucres libres.*10 %/);
+    expect(fichier("rendez-vous-du-samedi").consignes).toContain("sucres_libres");
   });
 });
 

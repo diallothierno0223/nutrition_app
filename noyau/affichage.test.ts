@@ -72,10 +72,10 @@ describe("libelleCourtDeJournee", () => {
 
 describe("resumeDuJour", () => {
   const objectifs: ObjectifsJournaliers = {
-    calories: 1959, proteines: 90, glucides: 330, sucres: 40, lipides: 85, ags: 18, fibres: 30, sel: 5,
+    calories: 1959, proteines: 90, glucides: 330, sucres_libres: 40, lipides: 85, ags: 18, fibres: 30, sel: 5,
   };
   const totaux: ValeursNutritionnelles = {
-    calories: 1820, proteines: 62, glucides: 245, sucres: 34, lipides: 79, ags: 19.5, fibres: 14, sel: 3.1,
+    calories: 1820, proteines: 62, glucides: 245, sucres: 34, sucres_libres: 34, lipides: 79, ags: 19.5, fibres: 14, sel: 3.1,
   };
 
   it("donne les calories du jour, ce qui reste, et les nutriments dépassés ou proches du plafond", () => {
@@ -85,8 +85,21 @@ describe("resumeDuJour", () => {
       resteCalories: 139,
       etatCalories: "normal",
       depasses: ["ags"],
-      proches: ["sucres"],
+      proches: ["sucres_libres"],
     });
+  });
+
+  it("n'alerte pas pour les sucres des fruits et du lait (cas du ticket 33)", () => {
+    // Une cuillère de sucre dans le café (5 g libres), une banane, du lait, une salade et du pain complet.
+    const journee = { ...totaux, sucres: 47.5, sucres_libres: 5 };
+    const resume = resumeDuJour(journee, { ...objectifs, sucres_libres: 45 });
+    expect(resume.depasses).not.toContain("sucres_libres");
+    expect(resume.proches).not.toContain("sucres_libres");
+  });
+
+  it("alerte quand les sucres libres dépassent leur plafond (un soda, un gâteau)", () => {
+    const resume = resumeDuJour({ ...totaux, sucres: 70, sucres_libres: 60 }, { ...objectifs, sucres_libres: 50 });
+    expect(resume.depasses).toContain("sucres_libres");
   });
 
   it("ne donne pas de reste sans Objectif de calories, ni un reste négatif", () => {
