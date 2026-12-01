@@ -26,6 +26,10 @@ _À éviter_ : Mesure (réservé à la Pesée), portion
 Un texte ajouté après coup à un Repas pour corriger son analyse (« j'ai ajouté une cuillère d'huile »). Elle est conservée et relue à chaque relance de l'analyse, qui régénère les Constituants et le Commentaire.
 _À éviter_ : Note (réservé à la photo), correction
 
+**Vérification sur le web** :
+Une relance de l'analyse d'un Repas, demandée par l'utilisateur, où l'IA s'aide d'une recherche web (produit de marque, plat peu connu). Les pages consultées s'ajoutent à la fin du Commentaire, sous « Sources ». Payante, elle est limitée à 10 par 24 heures et jamais automatique.
+_À éviter_ : Recherche, analyse web
+
 **Plat** :
 Un modèle réutilisable de Repas (par exemple un plat de batch cooking), avec ses Constituants pour une portion. Réutiliser un Plat en copie les Constituants dans un nouveau Repas ; modifier le Plat ne change jamais les Repas déjà enregistrés.
 _À éviter_ : Recette (réservé aux suggestions du samedi), repas global, modèle

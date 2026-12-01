@@ -88,6 +88,20 @@ Deno.serve(async (requete) => {
     .maybeSingle();
   if (!repas) return Response.json({ erreur: "Repas introuvable" }, { status: 404 });
 
+  // « Vérifier sur le web » (ticket 30) : seulement sur demande, et au plus 10 fois sur 24 heures. Réservée une fois
+  // le Repas trouvé ; une analyse qui échoue ensuite reste comptée (l'appel à l'IA a pu être payé).
+  const verificationSurLeWeb = corps?.verifier_sur_le_web === true;
+  if (verificationSurLeWeb) {
+    const { data: accordee, error } = await supabase.rpc("reserver_verification_web");
+    if (error) return Response.json({ erreur: "Vérification sur le web impossible, réessaie plus tard." }, { status: 500 });
+    if (!accordee) {
+      return Response.json(
+        { erreur: "Tu as déjà fait 10 vérifications sur le web en 24 heures : réessaie demain." },
+        { status: 429 },
+      );
+    }
+  }
+
   try {
     const actuels = await constituantsActuels(supabase, repas);
     const analyse = await iaDepuisEnvironnement().analyserRepas({
@@ -98,6 +112,7 @@ Deno.serve(async (requete) => {
       typeDeRepas: repas.type_repas,
       objectifsRestants: await objectifsRestantsSansCeRepas(supabase, repas, actuels),
       reglesDuMedecin: await reglesActives(supabase, null),
+      verificationSurLeWeb,
     });
     const { error } = await supabase.rpc("enregistrer_analyse", {
       p_repas_id: repas.id,

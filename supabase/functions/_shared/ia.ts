@@ -12,6 +12,8 @@ import {
   libelleDuTypeDeRepas,
   uniteDuNutriment,
   IDEES_RAPIDES,
+  ajouterLesSources,
+  type SourceWeb,
   lireAnalyseRepas,
   lireEstimationObjectifs,
   lireRendezVous,
@@ -45,6 +47,11 @@ export type DemandeAnalyseRepas = {
   objectifsRestants: ObjectifsJournaliers | null;
   /** Les Règles du médecin actives (jamais les archivées). Elles priment sur les repères par défaut. */
   reglesDuMedecin: RegleDuMedecin[];
+  /**
+   * « Vérifier sur le web » (ticket 30) : le modèle peut faire une recherche, et les pages citées sont ajoutées à la fin
+   * du Commentaire. Seulement à la demande de l'utilisateur, jamais pour une analyse automatique.
+   */
+  verificationSurLeWeb: boolean;
 };
 
 /** « À éviter : Huile de palme », une ligne par Règle active. */
@@ -115,13 +122,14 @@ export function iaDepuisEnvironnement(): IA {
 }
 
 const iaFactice: IA = {
-  async analyserRepas({ description, photo, precision, constituantsActuels, objectifsRestants, reglesDuMedecin }) {
+  // Avec une vérification sur le web : une source fictive à la fin du Commentaire.
+  async analyserRepas({ description, photo, precision, constituantsActuels, objectifsRestants, reglesDuMedecin, verificationSurLeWeb }) {
     const recue = photo ? `\nPhoto reçue (${photo.octets.length} octets).` : "";
     const precisee = precision ? `\nPrécision : ${precision}` : "";
     const base = constituantsActuels.length > 0 ? `\nBase : ${constituantsActuels.map((c) => c.nom).join(", ")}` : "";
     const restants = objectifsRestants ? `\n${decrireObjectifsRestants(objectifsRestants)}` : "";
     const regles = reglesDuMedecin.length > 0 ? `\n${decrireRegles(reglesDuMedecin)}` : "";
-    return lireAnalyseRepas({
+    const analyse = lireAnalyseRepas({
       constituants: [
         { nom: "Riz blanc cuit", quantite: 150, unite: "g", equivalent_cuisine: "1 bol",
           calories: 195, proteines: 4, glucides: 42, sucres: 0.1, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0 },
@@ -130,6 +138,8 @@ const iaFactice: IA = {
       ],
       commentaire: `Analyse factice de « ${description} ».\nPoint fort : des glucides pour l'énergie.\nPoint faible : sauce riche en AGS.\nAmélioration : moins de pâte d'arachide.${recue}${precisee}${base}${restants}${regles}`,
     });
+    const sources = verificationSurLeWeb ? [{ titre: "Source factice", url: "https://exemple.org/mafe" }] : [];
+    return { ...analyse, commentaire: ajouterLesSources(analyse.commentaire, sources) };
   },
 
   // Calories = formule garde-fou + 100 kcal ; les autres valeurs sont fixes.
@@ -267,7 +277,8 @@ export const SCHEMA_RENDEZ_VOUS = {
 // Les valeurs des emplacements {{…}} de chaque fichier de `prompts/` : le texte, lui, ne vit que dans ces fichiers.
 
 export function valeursAnalyse(demande: DemandeAnalyseRepas): Record<string, string> {
-  const { description, photo, precision, constituantsActuels, typeDeRepas, objectifsRestants, reglesDuMedecin } = demande;
+  const { description, photo, precision, constituantsActuels, typeDeRepas, objectifsRestants, reglesDuMedecin, verificationSurLeWeb } =
+    demande;
   return {
     type_de_repas: libelleDuTypeDeRepas(typeDeRepas),
     repas: photo ? `Photo du repas jointe. Note : ${description || "aucune"}` : `Description : ${description}`,
@@ -275,6 +286,7 @@ export function valeursAnalyse(demande: DemandeAnalyseRepas): Record<string, str
     precision: precision || "aucune",
     objectifs_restants: decrireObjectifsRestants(objectifsRestants),
     regles: decrireRegles(reglesDuMedecin),
+    verification_web: verificationSurLeWeb ? "oui" : "non",
   };
 }
 
@@ -319,14 +331,17 @@ export function valeursRendezVous(demande: DemandeRendezVous): Record<string, st
   };
 }
 
-/** Un modèle de langage qui reçoit consignes, demande, schéma (et une photo éventuelle) et renvoie un JSON brut. */
+/**
+ * Un modèle de langage qui reçoit consignes, demande, schéma (et une photo, une recherche web éventuelles) et renvoie
+ * un JSON brut, avec les pages citées par la recherche.
+ */
 type AppelModele = (
   tache: "analyse" | "redaction",
   messages: { consignes: string; demande: string },
   nomDuSchema: string,
   schema: unknown,
-  photo?: PhotoDuRepas | null,
-) => Promise<unknown>;
+  options?: { photo?: PhotoDuRepas | null; rechercheWeb?: boolean },
+) => Promise<{ json: unknown; sources: SourceWeb[] }>;
 
 /** Une réponse que le noyau refuse (format, nombres demandés, variété) devient un échec de l'IA, à la raison claire. */
 function reponseLue<T>(lire: () => T): T {
@@ -357,18 +372,24 @@ function iaAvec(appeler: AppelModele): IA {
   return {
     async analyserRepas(demande) {
       const messages = await preparerMessages("analyse-repas", valeursAnalyse(demande));
-      const brut = await appeler("analyse", messages, "analyse_repas", SCHEMA_ANALYSE, demande.photo);
-      return lireAnalyseDeLIA(brut);
+      const { json, sources } = await appeler("analyse", messages, "analyse_repas", SCHEMA_ANALYSE, {
+        photo: demande.photo,
+        rechercheWeb: demande.verificationSurLeWeb,
+      });
+      const analyse = lireAnalyseDeLIA(json);
+      // Les sources s'ajoutent après la lecture du noyau, qui coupe le Commentaire à 10 lignes.
+      return { ...analyse, commentaire: ajouterLesSources(analyse.commentaire, sources) };
     },
+    // Jamais de recherche web pour les Objectifs ni le Rendez-vous du samedi.
     async estimerObjectifs(demande) {
       const messages = await preparerMessages("estimation-objectifs", valeursEstimation(demande));
-      const brut = await appeler("redaction", messages, "estimation_objectifs", SCHEMA_ESTIMATION);
-      return reponseLue(() => lireEstimationObjectifs(brut));
+      const { json } = await appeler("redaction", messages, "estimation_objectifs", SCHEMA_ESTIMATION);
+      return reponseLue(() => lireEstimationObjectifs(json));
     },
     async genererRendezVous(demande) {
       const messages = await preparerMessages("rendez-vous-du-samedi", valeursRendezVous(demande));
-      const brut = await appeler("redaction", messages, "rendez_vous", SCHEMA_RENDEZ_VOUS);
-      return reponseLue(() => lireRendezVous(brut, demande.reglages, demande.interdites));
+      const { json } = await appeler("redaction", messages, "rendez_vous", SCHEMA_RENDEZ_VOUS);
+      return reponseLue(() => lireRendezVous(json, demande.reglages, demande.interdites));
     },
   };
 }
@@ -397,8 +418,8 @@ const LIMITES = {
 };
 
 function iaOpenRouter(cle: string, modeles: { analyse: string[]; redaction: string[] }): IA {
-  return iaAvec(async (tache, { consignes, demande }, nomDuSchema, schema, photo) => {
-    const { json } = await appelerOpenRouter({
+  return iaAvec(async (tache, { consignes, demande }, nomDuSchema, schema, { photo, rechercheWeb } = {}) => {
+    const { json, sources } = await appelerOpenRouter({
       cle,
       modeles: modeles[tache],
       consignes,
@@ -406,9 +427,10 @@ function iaOpenRouter(cle: string, modeles: { analyse: string[]; redaction: stri
       nomDuSchema,
       schema,
       image: photo,
+      rechercheWeb,
       ...LIMITES[tache],
     });
-    return json;
+    return { json, sources };
   });
 }
 
@@ -440,7 +462,9 @@ async function appelerGemini(cle: string, modele: string, consignes: string, dem
 }
 
 function iaGemini(cle: string, modele: string): IA {
-  return iaAvec((_tache, { consignes, demande }, _nom, schema, photo) =>
-    appelerGemini(cle, modele, consignes, demande, schema, photo ?? null)
-  );
+  // Pas de recherche web avec Gemini en direct (mode de développement) : aucune source.
+  return iaAvec(async (_tache, { consignes, demande }, _nom, schema, { photo } = {}) => ({
+    json: await appelerGemini(cle, modele, consignes, demande, schema, photo ?? null),
+    sources: [],
+  }));
 }

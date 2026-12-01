@@ -41,6 +41,7 @@ const ANALYSE: DemandeAnalyseRepas = {
   typeDeRepas: "dejeuner",
   objectifsRestants: OBJECTIFS,
   reglesDuMedecin: [REGLE],
+  verificationSurLeWeb: false,
 };
 const ESTIMATION: DemandeEstimationObjectifs = {
   profil: { taille_cm: 175, sexe: "homme", niveau_activite: "modere", date_naissance: "2004-03-03" } as never,
@@ -82,6 +83,13 @@ describe("fichiers de prompts/", () => {
     expect(demande).toContain("sauce à part");
     expect(demande).toContain("Huile de palme");
     expect(demande).not.toContain("{{");
+  });
+
+  it("disent au modèle quand l'utilisateur a demandé une vérification sur le web", () => {
+    const sans = remplirDemande(fichier("analyse-repas").demande, valeursAnalyse(ANALYSE));
+    const avec = remplirDemande(fichier("analyse-repas").demande, valeursAnalyse({ ...ANALYSE, verificationSurLeWeb: true }));
+    expect(sans).toContain("Vérification sur le web : non");
+    expect(avec).toContain("Vérification sur le web : oui");
   });
 
   it("donnent au Rendez-vous les nombres des Réglages du samedi et les Recettes à éviter", () => {
@@ -150,6 +158,35 @@ describe("OpenRouter", () => {
     expect(corps.reasoning).toEqual({ effort: "low" });
   });
 
+  it("n'active la recherche web que sur demande : une recherche Exa, 3 résultats au plus", () => {
+    expect((corpsDeRequete(demande) as Record<string, unknown>).tools).toBeUndefined();
+    const corps = corpsDeRequete({ ...demande, rechercheWeb: true }) as Record<string, unknown>;
+    expect(corps.tools).toEqual([
+      { type: "openrouter:web_search", parameters: { engine: "exa", max_results: 3, max_uses: 1 } },
+    ]);
+  });
+
+  it("lit les sources citées par la recherche web (une fois chacune)", () => {
+    const citation = (url: string, title: string) => ({ type: "url_citation", url_citation: { url, title, content: "…" } });
+    const reponse = lireReponse({
+      choices: [{
+        message: {
+          content: '{"ok":true}',
+          annotations: [
+            citation("https://www.danone.com/danette", "Danette | Danone"),
+            citation("https://www.danone.com/danette", "Danette | Danone"),
+            { type: "autre" },
+            citation("https://fr.openfoodfacts.org/p/1", "Open Food Facts"),
+          ],
+        },
+      }],
+    });
+    expect(reponse.sources).toEqual([
+      { titre: "Danette | Danone", url: "https://www.danone.com/danette" },
+      { titre: "Open Food Facts", url: "https://fr.openfoodfacts.org/p/1" },
+    ]);
+  });
+
   it("interdit les propriétés non déclarées à tous les niveaux du schéma (mode strict)", () => {
     expect(schemaStrict(demande.schema)).toEqual({
       type: "object",
@@ -163,6 +200,7 @@ describe("OpenRouter", () => {
       json: { ok: true },
       modele: "m/secours",
       usage: { cost: 0.001 },
+      sources: [],
     });
   });
 

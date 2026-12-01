@@ -3,6 +3,8 @@
 // conservent pas les données. Documentation lue le 27 novembre 2026 :
 // https://openrouter.ai/docs/guides/routing/model-fallbacks, https://openrouter.ai/docs/features/structured-outputs
 
+import type { SourceWeb } from "../../../noyau/index.ts";
+
 export const URL_OPENROUTER = "https://openrouter.ai/api/v1/chat/completions";
 
 export type ImageJointe = { typeMime: string; octets: Uint8Array };
@@ -24,6 +26,8 @@ export type DemandeOpenRouter = {
    */
   effortDeReflexion: "low" | "medium" | "high";
   delaiMs: number;
+  /** Recherche web (ticket 30), seulement quand l'utilisateur la demande : elle se paie à chaque appel. */
+  rechercheWeb?: boolean;
 };
 
 export type ReponseOpenRouter = {
@@ -32,6 +36,8 @@ export type ReponseOpenRouter = {
   /** Le modèle qui a réellement répondu (après bascule éventuelle). */
   modele: string;
   usage: { prompt_tokens?: number; completion_tokens?: number; cost?: number } | null;
+  /** Les pages citées par la recherche web, chacune une fois ; vide sans recherche. */
+  sources: SourceWeb[];
 };
 
 /** Les octets en base64, par morceaux pour ne pas dépasser la pile avec une photo de plusieurs centaines de Ko. */
@@ -83,7 +89,24 @@ export function corpsDeRequete(d: DemandeOpenRouter): unknown {
     max_tokens: d.tokensMax,
     // Par défaut, la réflexion peut consommer la limite et couper la réponse JSON (Rendez-vous du samedi, novembre 2026).
     reasoning: { effort: d.effortDeReflexion },
+    // Outil de recherche côté serveur (le plugin « web » est déprécié). Sonde du 1er décembre 2026
+    // (scripts/sonde-recherche-web.ts) : compatible avec le schéma strict ; environ 0,014 $ par appel avec Terra.
+    ...(d.rechercheWeb && {
+      tools: [{ type: "openrouter:web_search", parameters: { engine: "exa", max_results: 3, max_uses: 1 } }],
+    }),
   };
+}
+
+type Annotation = { type?: string; url_citation?: { url?: string; title?: string } };
+
+/** Les pages citées (annotations `url_citation`), chacune une fois. */
+function lireSources(annotations: Annotation[] | undefined): SourceWeb[] {
+  const sources = new Map<string, SourceWeb>();
+  for (const a of annotations ?? []) {
+    const url = a.type === "url_citation" ? a.url_citation?.url : undefined;
+    if (url && !sources.has(url)) sources.set(url, { titre: a.url_citation?.title ?? "", url });
+  }
+  return [...sources.values()];
 }
 
 /**
@@ -121,7 +144,11 @@ export function messageDEchecIA(action: string, e: unknown): string {
 
 type Choix = {
   finish_reason?: string;
-  message?: { content?: string | { type?: string; text?: string }[] | null; refusal?: string | null };
+  message?: {
+    content?: string | { type?: string; text?: string }[] | null;
+    refusal?: string | null;
+    annotations?: Annotation[];
+  };
 };
 
 /**
@@ -143,7 +170,7 @@ export function lireReponse(corps: unknown): ReponseOpenRouter {
   } catch {
     throw new EchecIA("Le modèle n'a pas répondu en JSON.");
   }
-  return { json, modele: c.model ?? "inconnu", usage: c.usage ?? null };
+  return { json, modele: c.model ?? "inconnu", usage: c.usage ?? null, sources: lireSources(message?.annotations) };
 }
 
 export async function appelerOpenRouter(d: DemandeOpenRouter, envoyer: typeof fetch = fetch): Promise<ReponseOpenRouter> {

@@ -8,6 +8,8 @@ EMPLACEMENTS remplis par l'app :
   {{precision}}            la précision ajoutée après coup ; sinon « aucune »
   {{objectifs_restants}}   ce qui reste dans chaque Objectif du jour avant ce repas, une ligne par nutriment
   {{regles}}               les Règles du médecin actives, une par ligne
+  {{verification_web}}     « oui » quand l'utilisateur a appuyé sur « Vérifier sur le web » (outil de recherche fourni),
+                           sinon « non »
 Modifier ce fichier change ce que reçoit le modèle au prochain déploiement des Edge Functions
 (npx supabase functions deploy). Ne pas renommer ni supprimer un emplacement sans adapter le code : les tests
 (npm test) le signalent, et l'appel au modèle échouerait.
@@ -22,6 +24,7 @@ Les sauces ouest-africaines (sauce feuilles, gombo, graine, arachide, mafé…) 
 Rédige un Commentaire du repas en français, 10 lignes au maximum : un point fort, un point faible, une amélioration possible, en pensant d'abord aux acides gras saturés et aux fibres.
 Tiens compte de ce qui restait dans les Objectifs du jour avant ce repas (une valeur négative signifie que l'Objectif était déjà dépassé), et conseille la suite de la journée.
 Les Règles du médecin fournies priment sur tes repères généraux : signale explicitement tout aliment du repas qu'elles demandent d'éviter.
+Quand une vérification sur le web est demandée, fais une recherche sur le produit de marque ou le plat le moins connu du repas, et préfère les valeurs nutritionnelles officielles trouvées (fabricant, Open Food Facts, table de composition) à tes estimations, ramenées à la quantité mangée. Ne recopie pas les liens dans le Commentaire : l'app ajoute les sources elle-même.
 Réponds uniquement avec le JSON demandé.
 
 === DEMANDE ===
@@ -33,6 +36,7 @@ Objectifs restants avant ce repas :
 {{objectifs_restants}}
 Règles du médecin (elles priment) :
 {{regles}}
+Vérification sur le web : {{verification_web}}
 
 === RÉPONSE ATTENDUE ===
 Un objet JSON (format imposé par le schéma du code, vérifié ensuite par le noyau métier) :

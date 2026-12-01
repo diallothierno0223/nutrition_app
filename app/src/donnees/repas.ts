@@ -99,8 +99,13 @@ type ResultatDAnalyse = { reussie: boolean; horsLigne: boolean; erreur: string |
  * Lance (ou relance) l'analyse. En cas d'échec, le Repas reste en attente et la raison est notée dessus ; `erreur`
  * est le message de la fonction à afficher (« L'analyse a échoué : crédit OpenRouter épuisé… »), s'il y en a un.
  */
-export async function analyserRepas(repasId: string): Promise<ResultatDAnalyse> {
-  const { error } = await supabase.functions.invoke("analyser-repas", { body: { repas_id: repasId } });
+export async function analyserRepas(
+  repasId: string,
+  options: { verifierSurLeWeb?: boolean } = {},
+): Promise<ResultatDAnalyse> {
+  const { error } = await supabase.functions.invoke("analyser-repas", {
+    body: { repas_id: repasId, ...(options.verifierSurLeWeb && { verifier_sur_le_web: true }) },
+  });
   if (!error) return { reussie: true, horsLigne: false, erreur: null };
   console.warn("analyser-repas :", error.message);
   return { reussie: false, horsLigne: estErreurReseau(error), erreur: await messageDeLaFonction(error) };
@@ -146,14 +151,22 @@ export async function ajouterConstituant(repasId: string, nouveau: Constituant):
   if (error) throw error;
 }
 
-/** Enregistre la précision puis relance l'analyse : Constituants et Commentaire sont régénérés. */
-export async function relancerAvecPrecision(repasId: string, precision: string): Promise<ResultatDAnalyse> {
+/**
+ * Enregistre la précision puis relance l'analyse : Constituants et Commentaire sont régénérés. Avec
+ * `verifierSurLeWeb` (ticket 30), l'IA s'aide d'une recherche web et le Commentaire se termine par ses sources ; le
+ * serveur en accepte 10 par 24 heures.
+ */
+export async function relancerAvecPrecision(
+  repasId: string,
+  precision: string,
+  options: { verifierSurLeWeb?: boolean } = {},
+): Promise<ResultatDAnalyse> {
   const { error } = await supabase
     .from("repas")
     .update({ precision: precision.trim() || null })
     .eq("id", repasId);
   if (error) throw error;
-  return analyserRepas(repasId);
+  return analyserRepas(repasId, options);
 }
 
 /**

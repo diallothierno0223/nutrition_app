@@ -1,6 +1,6 @@
 # Banc d'essai des modèles d'analyse (ticket 28)
 
-Mesuré le 30 novembre 2026 avec `scripts/banc-d-essai.ts` (lancé par `scripts/banc-d-essai.ps1`, qui demande la clé
+Mesuré le 30 novembre 2026 avec `scripts/banc-d-essai.ts` (lancé par `scripts/avec-cle-openrouter.ps1`, qui demande la clé
 OpenRouter sans l'afficher). Même consigne que l'app (`prompts/analyse-repas.txt`), même schéma de réponse, effort de
 réflexion « low », 4 000 tokens au plus. Réponses brutes : `donnees-de-test/banc-d-essai/` (non versionné).
 

@@ -2,7 +2,7 @@
 // consigne que l'app (`prompts/analyse-repas.txt`), et on compare ses totaux aux vraies valeurs. Hors de l'app,
 // lancé à la main ; la clé OpenRouter est lue dans la variable d'environnement OPENROUTER_API_KEY, jamais affichée.
 //
-//   node scripts/banc-d-essai.ts [modèle…]
+//   powershell -ExecutionPolicy Bypass -File .\scripts\avec-cle-openrouter.ps1 banc-d-essai.ts [modèle…]
 //
 // Les photos et les tables de référence sont dans `donnees-de-test/` (non versionné, voir le ticket 28). Les réponses
 // brutes sont enregistrées dans `donnees-de-test/banc-d-essai/`.
@@ -106,6 +106,7 @@ async function essayer(cle: string, modele: string, cas: Cas): Promise<Resultat>
     typeDeRepas: "dejeuner" as const,
     objectifsRestants: null,
     reglesDuMedecin: [],
+    verificationSurLeWeb: false,
   };
   const debut = Date.now();
   const base = { modele, cas: cas.id };

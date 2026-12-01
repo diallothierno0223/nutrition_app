@@ -14,13 +14,18 @@ export async function creerRepas(client: SupabaseClient, description: string, jo
   return data.id as string;
 }
 
-export async function analyser(utilisateur: UtilisateurDeTest, repasId: string) {
+export async function analyser(utilisateur: UtilisateurDeTest, repasId: string, options: { verifierSurLeWeb?: boolean } = {}) {
   const { data } = await utilisateur.client.auth.getSession();
   return fetch(`${statutLocal().API_URL}/functions/v1/analyser-repas`, {
     method: "POST",
     headers: { Authorization: `Bearer ${data.session?.access_token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ repas_id: repasId }),
+    body: JSON.stringify({ repas_id: repasId, ...(options.verifierSurLeWeb && { verifier_sur_le_web: true }) }),
   });
+}
+
+/** « Vérifier sur le web » (ticket 30) : la même analyse, avec une recherche web. */
+export function verifierSurLeWeb(utilisateur: UtilisateurDeTest, repasId: string) {
+  return analyser(utilisateur, repasId, { verifierSurLeWeb: true });
 }
 
 export async function creerRepasAnalyse(utilisateur: UtilisateurDeTest, description: string, journee?: string) {

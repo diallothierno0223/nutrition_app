@@ -12,6 +12,7 @@ import { Champ } from "@/components/champ";
 import { Ecran } from "@/components/ecran";
 import { EnregistrerCommePlat } from "@/components/enregistrer-comme-plat";
 import { MomentDuRepas } from "@/components/moment-du-repas";
+import { TexteAvecLiens } from "@/components/texte-avec-liens";
 import { ThemedText } from "@/components/themed-text";
 import { ValeursNutritionnelles } from "@/components/valeurs-nutritionnelles";
 import { Rayons } from "@/constants/theme";
@@ -32,7 +33,7 @@ export default function DetailRepas() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [repas, setRepas] = useState<RepasDetaille | null | undefined>(undefined);
   const [precision, setPrecision] = useState("");
-  const [relance, setRelance] = useState(false);
+  const [relance, setRelance] = useState<"analyse" | "web" | null>(null);
   const { signalerErreur } = useBulle();
   const [adressePhoto, setAdressePhoto] = useState<string | null>(null);
 
@@ -68,17 +69,17 @@ export default function DetailRepas() {
     if (photoChemin) adresseDePhoto(photoChemin).then(setAdressePhoto, () => setAdressePhoto(null));
   }, [photoChemin]);
 
-  async function relancer() {
-    setRelance(true);
+  async function relancer(verifierSurLeWeb: boolean) {
+    setRelance(verifierSurLeWeb ? "web" : "analyse");
     try {
-      const { reussie, horsLigne, erreur } = await relancerAvecPrecision(id, precision);
+      const { reussie, horsLigne, erreur } = await relancerAvecPrecision(id, precision, { verifierSurLeWeb });
       if (horsLigne) signalerErreur("Pas de réseau : relance l'analyse une fois connecté.");
       else if (!reussie) signalerErreur(erreur ?? "L'analyse a échoué, réessaie plus tard.");
       await charger();
     } catch {
       signalerErreur("Relance impossible. Vérifie ta connexion.");
     } finally {
-      setRelance(false);
+      setRelance(null);
     }
   }
 
@@ -163,7 +164,7 @@ export default function DetailRepas() {
 
           {repas.commentaire && (
             <Carte titre="Commentaire du repas">
-              <ThemedText>{repas.commentaire}</ThemedText>
+              <TexteAvecLiens texte={repas.commentaire} />
             </Carte>
           )}
         </>
@@ -181,9 +182,25 @@ export default function DetailRepas() {
         />
         <Bouton
           libelle={precision.trim() ? "Relancer l'analyse avec cette précision" : "Relancer l'analyse"}
-          onPress={relancer}
-          enCours={relance}
+          onPress={() => relancer(false)}
+          enCours={relance === "analyse"}
+          desactive={relance === "web"}
         />
+        {(repas.statut === "analyse" || repas.erreur_analyse) && (
+          <>
+            <ThemedText type="detail">
+              Pour un produit de marque ou un plat peu connu : l&apos;IA s&apos;aide d&apos;une recherche web (environ
+              1,5 centime, 10 par jour au plus) et cite ses sources à la fin du Commentaire.
+            </ThemedText>
+            <Bouton
+              libelle="Vérifier sur le web"
+              variante="secondaire"
+              onPress={() => relancer(true)}
+              enCours={relance === "web"}
+              desactive={relance === "analyse"}
+            />
+          </>
+        )}
       </Carte>
 
       <Carte titre="Moment du Repas">

@@ -4,3 +4,6 @@ node_modules/
 
 # Jeux de données de test téléchargés (banc d'essai des modèles, ticket 28) : jamais versionnés.
 donnees-de-test/
+
+# Copies de travail des agents (git worktree)
+.claude/worktrees/
