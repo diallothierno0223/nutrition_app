@@ -441,6 +441,10 @@ Pour l'hypercholestérolémie génétique, ces conseils ne visent pas le LDL ; i
 
 ## Ce que cela implique pour l'app
 
+**Retenu et appliqué (ticket 33)** : option 1 ci-dessous, sucres totaux affichés sans alerte et sucres libres (OMS)
+avec un plafond par défaut de 10 % de l'Objectif de calories ; règles de classement ci-dessus reprises dans
+`prompts/analyse-repas.txt` (smoothies et purées comptés libres, fruits secs naturels) ; pas d'alerte ANSES.
+
 Constat : les organismes ne s'accordent ni sur la catégorie à limiter, ni sur le chiffre.
 
 - **Catégorie** : OMS et EFSA visent les sucres **libres** (jus compris) ; FDA, Dietary Guidelines, AHA et ESC/EAS
