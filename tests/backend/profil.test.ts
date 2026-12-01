@@ -2,7 +2,7 @@
 // L'IA factice propose, pour les calories, la référence de la formule + 100 kcal, et reprend dans sa justification
 // les Objectifs personnels et le nombre de Règles du médecin actives reçues.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { besoinEnergetique, journeeDe } from "../../noyau/index.ts";
+import { besoinEnergetique, journeeDe, plafondDeSucresLibres } from "../../noyau/index.ts";
 import { creerUtilisateurConnecte, statutLocal, type UtilisateurDeTest } from "./supabase-local.ts";
 
 const PROFIL = {
@@ -113,6 +113,9 @@ describe("estimer-objectifs", () => {
     expect(garde_fou.alerte).toBe(false);
     expect(estimation.calories.valeur).toBe(reference + 100);
     expect(Object.keys(estimation)).toHaveLength(8);
+    // Ticket 33 : un plafond de sucres libres (OMS, 10 % des calories proposées), aucun Objectif de sucres totaux.
+    expect(estimation.sucres_libres.valeur).toBe(plafondDeSucresLibres(reference + 100));
+    expect(estimation).not.toHaveProperty("sucres");
     expect(estimation.calories.justification).toContain("Prendre 2 kg en 6 mois et réduire le sucre");
     expect(estimation.calories.justification).toContain("Règles du médecin : 1");
 

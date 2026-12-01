@@ -7,9 +7,9 @@ import { analyser } from "./outils.ts";
 
 const MAFE = [
   { nom: "Mafé de poulet", quantite: 300, unite: "g", equivalent_cuisine: "1 assiette",
-    calories: 450, proteines: 30, glucides: 15, sucres: 4, lipides: 30, ags: 8, fibres: 4, sel: 2 },
+    calories: 450, proteines: 30, glucides: 15, sucres: 4, sucres_libres: 1, lipides: 30, ags: 8, fibres: 4, sel: 2 },
   { nom: "Riz blanc cuit", quantite: 150, unite: "g", equivalent_cuisine: "1 bol",
-    calories: 195, proteines: 4, glucides: 42, sucres: 0.1, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0 },
+    calories: 195, proteines: 4, glucides: 42, sucres: 0.1, sucres_libres: 0, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0 },
 ];
 
 async function creerPlat(client: SupabaseClient, nom = "Mafé du dimanche") {
@@ -70,6 +70,24 @@ describe("Plats réutilisables", () => {
     const { data: repas } = await moi.client.from("repas").select("statut, commentaire").eq("id", repasId).single();
     expect(repas).toEqual({ statut: "analyse", commentaire: null });
     expect(await caloriesDuJour(moi.client, "2026-10-01")).toBe(645);
+  });
+
+  it("garde les sucres libres du Plat, dans le Plat comme dans le Repas créé (ticket 33)", async () => {
+    const platId = await creerPlat(moi.client, "Mafé sucré");
+    const { data: plat } = await moi.client
+      .from("constituants_de_plat")
+      .select("sucres, sucres_libres")
+      .eq("plat_id", platId)
+      .order("position");
+    expect(plat).toEqual([{ sucres: 4, sucres_libres: 1 }, { sucres: 0.1, sucres_libres: 0 }]);
+
+    await reutiliser(moi.client, "2026-10-03");
+    const { data: totaux } = await moi.client
+      .from("totaux_du_jour")
+      .select("sucres, sucres_libres")
+      .eq("journee", "2026-10-03")
+      .single();
+    expect(totaux).toEqual({ sucres: 4.1, sucres_libres: 1 });
   });
 
   it("ne crée pas de doublon quand le même envoi est rejoué (file d'envoi hors ligne)", async () => {

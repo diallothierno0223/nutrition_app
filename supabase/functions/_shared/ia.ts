@@ -188,16 +188,20 @@ const RESERVE_FACTICE = [
 ];
 
 function recetteFactice(nom: string, categorie: string, portions: number) {
-  const ingredient = (nomIngredient: string, quantite: number, calories: number, ags: number) => ({
+  const ingredient = (nomIngredient: string, quantite: number, calories: number, ags: number, sucresLibres: number) => ({
     nom: nomIngredient, quantite, unite: "g", equivalent_cuisine: "",
-    calories, proteines: calories / 20, glucides: calories / 10, sucres: 2, sucres_libres: 0, lipides: calories / 40, ags, fibres: 3,
-    sel: 0.5,
+    calories, proteines: calories / 20, glucides: calories / 10, sucres: 2, sucres_libres: sucresLibres, lipides: calories / 40,
+    ags, fibres: 3, sel: 0.5,
   });
   return {
     nom,
     categorie,
     portions,
-    ingredients: [ingredient("Oignon", 150, 60, 0), ingredient(`Base : ${nom}`, 200 * portions, 400 * portions, portions)],
+    // L'oignon n'a que des sucres naturels ; la base, 1 g de sucre ajouté.
+    ingredients: [
+      ingredient("Oignon", 150, 60, 0, 0),
+      ingredient(`Base : ${nom}`, 200 * portions, 400 * portions, portions, 1),
+    ],
     etapes: ["Préparer les ingrédients", "Cuire à feu doux"],
     conservation: "Réfrigérateur 3 jours, congélateur 2 mois",
     ordre_conseille: "Dans l'ordre de la liste",
