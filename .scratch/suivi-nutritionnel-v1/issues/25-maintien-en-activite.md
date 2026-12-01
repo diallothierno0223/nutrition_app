@@ -4,7 +4,7 @@
 
 **Blocked by:** 31 (le vrai projet Supabase doit exister).
 
-**Status:** done (reste à faire par l'utilisateur : secrets GitHub et passage du workflow sur `main`)
+**Status:** done (secrets GitHub en place, workflow sur `main`, premier lancement réussi le 30/11/2026)
 
 Contexte (`docs/sauvegardes.md`) : un projet gratuit est mis en pause après une semaine sans activité. Vérifié le 28/11/2026 : la documentation parle d'« activité de la base » et de « quelques requêtes par jour », sans dire si les tâches `pg_cron` internes comptent ; on ne compte donc pas sur elles.
 
