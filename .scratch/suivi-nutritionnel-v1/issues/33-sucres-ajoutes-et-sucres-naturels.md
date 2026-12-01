@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately), mais commence par une recherche (voir ci-dessous) avant toute décision.
 
-**Status:** needs-triage
+**Status:** done (branche à fusionner ; migration et fonctions à mettre en ligne, build de l'app)
 
 ## Constat (29/11/2026)
 
@@ -34,15 +34,25 @@ Aujourd'hui, le nutriment « sucres » additionne tous les sucres, et l'Objectif
 
 ## Pistes à trancher après la recherche (grill)
 
-- [ ] Remplacer « sucres » par « sucres ajoutés », ou suivre les deux (sucres totaux sans alerte, sucres ajoutés avec plafond) ?
-- [ ] L'IA indique pour chaque Constituant la part de sucres ajoutés (consignes `prompts/analyse-repas.txt` et schéma de réponse), et le noyau vérifie qu'elle ne dépasse pas les sucres totaux.
-- [ ] L'estimation des Objectifs (`prompts/estimation-objectifs.txt`) propose un plafond de sucres ajoutés selon les recommandations retenues.
-- [ ] Impact sur le reste : jauges et résumé du jour, notification du soir, Rendez-vous du samedi (Recettes), Plats enregistrés, Export (nouvelle colonne), GLOSSARY (définir les deux termes).
-- [ ] Données déjà saisies : les Repas existants n'ont que des sucres totaux. Les réanalyser, ou les laisser sans « sucres ajoutés » ?
-- [ ] Une nouvelle migration (jamais modifier une migration commitée).
+- [x] Suivre les deux : **sucres totaux** (`sucres`) sans Objectif ni alerte, **sucres libres** (`sucres_libres`, OMS)
+  avec plafond. Le noyau distingue `NUTRIMENTS` (9, affichés) et `NUTRIMENTS_AVEC_OBJECTIF` (8, sans les sucres totaux).
+- [x] L'IA donne `sucres_libres` pour chaque Constituant et chaque ingrédient de Recette (schémas JSON, règles de
+  classement dans `prompts/analyse-repas.txt`). Lecture défensive : des sucres libres absents ou négatifs sont refusés ;
+  au-delà des sucres totaux, ils sont **ramenés** aux sucres totaux (comme le Commentaire ramené à 10 lignes) plutôt
+  que de refuser toute l'analyse pour un arrondi. La base l'impose aussi (`check sucres_libres <= sucres`).
+- [x] L'estimation des Objectifs propose le plafond de sucres libres à 10 % de ses calories (OMS), justifié ; une Règle
+  du médecin prime. L'onglet Objectifs affiche le repère OMS (`plafondDeSucresLibres`, arrondi au gramme inférieur).
+- [x] Impacts : jauges (sucres totaux sans barre, avec une courte explication), résumé du jour, notification du soir
+  (seuls les sucres libres), Moyenne et Semaine (sucres totaux sans couleur d'alerte), Rendez-vous du samedi
+  (ingrédients avec sucres libres, Bilan centré sur les sucres libres), Plats, Export (colonne `sucres_libres`,
+  automatique par `select *`), GLOSSARY (Sucres libres, Sucres totaux), fiche du Repas (« dont libres »).
+- [x] Données déjà saisies : aucune reprise (0 g de sucres libres), la base sera purgée.
+- [x] Nouvelle migration `20261201090000_sucres_libres.sql` ; l'Objectif `objectifs_journaliers.sucres` est supprimé.
 
-## Critères d'acceptation (à préciser après le grill)
+## Critères d'acceptation
 
-- [ ] Une petite cuillère de sucre, une banane et un verre de lait dans la même journée ne font pas passer la jauge de sucre au rouge si les sucres ajoutés restent sous leur plafond.
-- [ ] Un soda ou un gâteau compte bien dans les sucres ajoutés.
-- [ ] La fiche d'un Repas montre la part de sucres ajoutés de chaque Constituant.
+- [x] Une petite cuillère de sucre, une banane et un verre de lait dans la même journée ne font pas passer la jauge de
+  sucre au rouge si les sucres libres restent sous leur plafond (test du noyau `resumeDuJour`).
+- [x] Un soda ou un gâteau compte bien dans les sucres libres (consignes d'analyse ; alerte testée dans le noyau).
+- [x] La fiche d'un Repas montre la part de sucres libres de chaque Constituant (« dont libres »).
+- [x] Les sucres totaux restent visibles mais ne déclenchent jamais d'alerte (jauges, résumé, notification du soir).

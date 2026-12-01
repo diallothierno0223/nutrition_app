@@ -1,7 +1,7 @@
 // Objectifs journaliers et totaux du jour (vue SQL : seuls les Repas analysés comptent).
 // Hors ligne : dernière valeur synchronisée ; les totaux du jour y ajoutent les Repas enregistrés depuis un Plat
 // encore en file (ticket 17).
-import { NUTRIMENTS, type ObjectifsJournaliers, type ValeursNutritionnelles } from "@noyau";
+import { NUTRIMENTS, NUTRIMENTS_AVEC_OBJECTIF, type ObjectifsJournaliers, type ValeursNutritionnelles } from "@noyau";
 
 import { supabase } from "@/lib/supabase";
 import { totauxAvecEnvois } from "@/synchro/projection";
@@ -9,13 +9,15 @@ import { refuserHorsLigne } from "@/synchro/reseau";
 import { envoisEnFile, lectureEnCache } from "@/synchro/synchro";
 
 const COLONNES = NUTRIMENTS.join(", ");
+// Les Sucres totaux n'ont pas d'Objectif (ticket 33).
+const COLONNES_OBJECTIFS = NUTRIMENTS_AVEC_OBJECTIF.join(", ");
 
-const AUCUN_OBJECTIF = Object.fromEntries(NUTRIMENTS.map((n) => [n, null])) as ObjectifsJournaliers;
+const AUCUN_OBJECTIF = Object.fromEntries(NUTRIMENTS_AVEC_OBJECTIF.map((n) => [n, null])) as ObjectifsJournaliers;
 const RIEN_CONSOMME = Object.fromEntries(NUTRIMENTS.map((n) => [n, 0])) as ValeursNutritionnelles;
 
 export async function chargerObjectifs(): Promise<ObjectifsJournaliers> {
   return lectureEnCache("objectifs", async () => {
-    const { data, error } = await supabase.from("objectifs_journaliers").select(COLONNES).maybeSingle();
+    const { data, error } = await supabase.from("objectifs_journaliers").select(COLONNES_OBJECTIFS).maybeSingle();
     if (error) throw error;
     return (data as ObjectifsJournaliers | null) ?? AUCUN_OBJECTIF;
   });

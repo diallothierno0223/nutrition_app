@@ -58,6 +58,17 @@ describe("Rendez-vous du samedi", () => {
     ]);
     expect(recettes[0]?.etapes).toHaveLength(2);
     expect(recettes[0]?.ingredients_de_recette.map((i) => i.nom)).toEqual(["Oignon", "Base : Mafé de poisson"]);
+
+    // Ticket 33 : chaque ingrédient garde ses sucres libres, à côté de ses sucres totaux.
+    const { data: ingredients } = await moi.client
+      .from("ingredients_de_recette")
+      .select("nom, sucres, sucres_libres")
+      .eq("recette_id", recettes[0]!.id)
+      .order("position");
+    expect(ingredients).toEqual([
+      { nom: "Oignon", sucres: 2, sucres_libres: 0 },
+      { nom: "Base : Mafé de poisson", sucres: 2, sucres_libres: 1 },
+    ]);
   });
 
   it("ne regénère pas sans le demander : même Rendez-vous, mêmes Recettes", async () => {
@@ -181,12 +192,12 @@ describe("Plats de la semaine", () => {
     const { data: repasId } = await moi.client.rpc("enregistrer_repas_depuis_plat", {
       p_id: crypto.randomUUID(), p_description: ancien!.nom, p_mange_le: "2026-11-20T12:00:00Z", p_journee: "2026-11-20", p_type_repas: "dejeuner",
       p_constituants: [{ nom: "Oignon", quantite: 37.5, unite: "g", equivalent_cuisine: "", calories: 15,
-        proteines: 1, glucides: 1, sucres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0 }],
+        proteines: 1, glucides: 1, sucres: 0, sucres_libres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0 }],
     });
     const { data: permanent } = await moi.client.rpc("creer_plat", {
       p_nom: "Mafé maison",
       p_constituants: [{ nom: "Mafé", quantite: 300, unite: "g", equivalent_cuisine: "", calories: 450,
-        proteines: 30, glucides: 15, sucres: 4, lipides: 30, ags: 8, fibres: 4, sel: 2 }],
+        proteines: 30, glucides: 15, sucres: 4, sucres_libres: 1, lipides: 30, ags: 8, fibres: 4, sel: 2 }],
     });
 
     await generer(moi, { force: true });

@@ -1,6 +1,6 @@
 // Notifications locales : réglages (heure, activée) et contenu, calculé à partir de la Journée en cours.
 import { objectifsRestants, type ObjectifsJournaliers } from "./jauges.ts";
-import { NUTRIMENTS, libelleDuNutriment, sensDuNutriment, uniteDuNutriment, type Nutriment } from "./nutriments.ts";
+import { NUTRIMENTS_AVEC_OBJECTIF, libelleDuNutriment, sensDuNutriment, uniteDuNutriment, type Nutriment } from "./nutriments.ts";
 import { formaterLitres, formaterNombre } from "./affichage.ts";
 import { estUneHeureValide } from "./journee.ts";
 import type { ValeursNutritionnelles } from "./repas.ts";
@@ -71,7 +71,8 @@ function contenuDuSoir({ totaux, objectifs, eauMl, objectifEauMl }: ContexteDuJo
   const aCompleter: string[] = [];
   const depasses: string[] = [];
 
-  for (const n of NUTRIMENTS) {
+  // Les Sucres totaux n'ont pas d'Objectif : la notification n'en parle jamais (ticket 33).
+  for (const n of NUTRIMENTS_AVEC_OBJECTIF) {
     const r = restants[n];
     if (r === null) continue;
     const sens = sensDuNutriment(n);

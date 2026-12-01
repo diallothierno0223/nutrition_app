@@ -10,6 +10,7 @@ const constituantValide = {
   proteines: 4,
   glucides: 42,
   sucres: 0.1,
+  sucres_libres: 0,
   lipides: 0.5,
   ags: 0.1,
   fibres: 0.6,
@@ -41,6 +42,17 @@ describe("lecture d'une analyse de l'IA", () => {
 
   it("refuse une valeur négative", () => {
     expect(() => lireAnalyseRepas({ ...analyseValide, constituants: [{ ...constituantValide, sel: -1 }] })).toThrow(/sel/);
+  });
+
+  it("refuse des sucres libres manquants", () => {
+    const { sucres_libres: _libres, ...sansLibres } = constituantValide;
+    expect(() => lireAnalyseRepas({ ...analyseValide, constituants: [sansLibres] })).toThrow(/sucres_libres/);
+  });
+
+  it("ramène les sucres libres aux sucres totaux quand l'IA les dépasse (un sucre libre est aussi un sucre)", () => {
+    const soda = { ...constituantValide, nom: "Soda", sucres: 35, sucres_libres: 35.4 };
+    const [lu] = lireAnalyseRepas({ ...analyseValide, constituants: [soda] }).constituants;
+    expect(lu).toMatchObject({ sucres: 35, sucres_libres: 35 });
   });
 
   it("refuse une unité autre que g ou ml", () => {

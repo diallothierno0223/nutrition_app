@@ -12,14 +12,18 @@ import {
 
 describe("retrait de valeurs nutritionnelles", () => {
   it("retire une partie d'un total, nutriment par nutriment", () => {
-    const total = { calories: 1030, proteines: 32, glucides: 104, sucres: 8.2, lipides: 53, ags: 13.2, fibres: 7.2, sel: 3.6 };
-    const part = { calories: 515, proteines: 16, glucides: 52, sucres: 4.1, lipides: 26.5, ags: 6.6, fibres: 3.6, sel: 1.8 };
+    const total = { calories: 1030, proteines: 32, glucides: 104, sucres: 8.2, sucres_libres: 2.4, lipides: 53, ags: 13.2, fibres: 7.2, sel: 3.6 };
+    const part = { calories: 515, proteines: 16, glucides: 52, sucres: 4.1, sucres_libres: 1.2, lipides: 26.5, ags: 6.6, fibres: 3.6, sel: 1.8 };
     expect(retirerValeurs(total, part)).toEqual(part);
   });
 });
 
-const riz: ValeursNutritionnelles = { calories: 195, proteines: 4, glucides: 42, sucres: 0.1, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0 };
-const mafe: ValeursNutritionnelles = { calories: 420, proteines: 28, glucides: 12, sucres: 5, lipides: 29, ags: 7.5, fibres: 4.4, sel: 2.1 };
+const riz: ValeursNutritionnelles = {
+  calories: 195, proteines: 4, glucides: 42, sucres: 0.1, sucres_libres: 0, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0,
+};
+const mafe: ValeursNutritionnelles = {
+  calories: 420, proteines: 28, glucides: 12, sucres: 5, sucres_libres: 1.5, lipides: 29, ags: 7.5, fibres: 4.4, sel: 2.1,
+};
 
 describe("totaux d'un Repas", () => {
   it("additionne les nutriments de ses Constituants", () => {
@@ -28,6 +32,7 @@ describe("totaux d'un Repas", () => {
       proteines: 32,
       glucides: 54,
       sucres: 5.1,
+      sucres_libres: 1.5,
       lipides: 29.5,
       ags: 7.6,
       fibres: 5,
@@ -36,7 +41,9 @@ describe("totaux d'un Repas", () => {
   });
 
   it("vaut zéro pour un Repas sans Constituant", () => {
-    expect(totauxDuRepas([])).toEqual({ calories: 0, proteines: 0, glucides: 0, sucres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0 });
+    expect(totauxDuRepas([])).toEqual({
+      calories: 0, proteines: 0, glucides: 0, sucres: 0, sucres_libres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0,
+    });
   });
 });
 
@@ -45,7 +52,7 @@ const sauce: Constituant = {
   quantite: 200,
   unite: "ml",
   equivalent_cuisine: "1 louche",
-  calories: 320, proteines: 12, glucides: 10, sucres: 4, lipides: 26, ags: 6.5, fibres: 3, sel: 1.8,
+  calories: 320, proteines: 12, glucides: 10, sucres: 4, sucres_libres: 1, lipides: 26, ags: 6.5, fibres: 3, sel: 1.8,
 };
 
 describe("correction de la quantité d'un Constituant", () => {
@@ -54,7 +61,7 @@ describe("correction de la quantité d'un Constituant", () => {
       ...sauce,
       quantite: 300,
       equivalent_cuisine: "1,5 louche",
-      calories: 480, proteines: 18, glucides: 15, sucres: 6, lipides: 39, ags: 9.75, fibres: 4.5, sel: 2.7,
+      calories: 480, proteines: 18, glucides: 15, sucres: 6, sucres_libres: 1.5, lipides: 39, ags: 9.75, fibres: 4.5, sel: 2.7,
     });
   });
 
@@ -124,7 +131,7 @@ describe("Coefficient de portion", () => {
       ...sauce,
       quantite: 100,
       equivalent_cuisine: "0,5 louche",
-      calories: 160, proteines: 6, glucides: 5, sucres: 2, lipides: 13, ags: 3.25, fibres: 1.5, sel: 0.9,
+      calories: 160, proteines: 6, glucides: 5, sucres: 2, sucres_libres: 0.5, lipides: 13, ags: 3.25, fibres: 1.5, sel: 0.9,
     });
   });
 

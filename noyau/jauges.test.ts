@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { etatDeJauge, jaugeHydratation, objectifsRestants } from "./index.ts";
+import { etatDeJauge, jaugeDe, jaugeHydratation, objectifDe, objectifsRestants } from "./index.ts";
 
 describe("état d'une jauge de Plafond (AGS, Sel)", () => {
   it("reste normale sous 80 %", () => {
@@ -63,9 +63,33 @@ describe("jauge d'Hydratation (Cible)", () => {
 describe("Objectifs restants", () => {
   it("retire du jour ce qui est déjà consommé, nutriment par nutriment", () => {
     const restants = objectifsRestants(
-      { calories: 2500, proteines: 90, glucides: null, sucres: 40, lipides: 85, ags: 20, fibres: 30, sel: 5 },
-      { calories: 1200, proteines: 40, glucides: 150, sucres: 45, lipides: 50, ags: 22, fibres: 10.5, sel: 2 },
+      { calories: 2500, proteines: 90, glucides: null, sucres_libres: 40, lipides: 85, ags: 20, fibres: 30, sel: 5 },
+      { calories: 1200, proteines: 40, glucides: 150, sucres: 60, sucres_libres: 45, lipides: 50, ags: 22, fibres: 10.5, sel: 2 },
     );
-    expect(restants).toEqual({ calories: 1300, proteines: 50, glucides: null, sucres: -5, lipides: 35, ags: -2, fibres: 19.5, sel: 3 });
+    // Les sucres totaux n'ont pas d'Objectif : ils n'ont pas de reste.
+    expect(restants).toEqual({
+      calories: 1300, proteines: 50, glucides: null, sucres_libres: -5, lipides: 35, ags: -2, fibres: 19.5, sel: 3,
+    });
+  });
+});
+
+describe("jauge de n'importe quel nutriment (écrans qui listent les 9)", () => {
+  const objectifs = { calories: 2000, proteines: 90, glucides: 250, sucres_libres: 50, lipides: 70, ags: 18, fibres: 30, sel: 5 };
+
+  it("n'a jamais d'Objectif ni d'alerte pour les Sucres totaux", () => {
+    expect(objectifDe(objectifs, "sucres")).toBeNull();
+    expect(jaugeDe("sucres", 120, objectifDe(objectifs, "sucres"))).toEqual({ etat: "sans_objectif", pourcentage: null });
+  });
+
+  it("suit l'Objectif des autres nutriments", () => {
+    expect(objectifDe(objectifs, "sucres_libres")).toBe(50);
+    expect(jaugeDe("sucres_libres", 60, 50).etat).toBe("depasse");
+  });
+});
+
+describe("jauge des Sucres libres (Plafond)", () => {
+  it("passe au rouge au-delà de son plafond", () => {
+    expect(etatDeJauge("sucres_libres", 51, 50).etat).toBe("depasse");
+    expect(etatDeJauge("sucres_libres", 5, 50).etat).toBe("normal");
   });
 });

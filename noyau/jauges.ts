@@ -1,8 +1,18 @@
-import { NUTRIMENTS, sensDuNutriment, type Nutriment, type Sens } from "./nutriments.ts";
+import {
+  NUTRIMENTS_AVEC_OBJECTIF,
+  aUnObjectif,
+  sensDuNutriment,
+  type Nutriment,
+  type NutrimentAvecObjectif,
+  type Sens,
+} from "./nutriments.ts";
 import type { ValeursNutritionnelles } from "./repas.ts";
 
-/** Les Objectifs journaliers ; null quand l'utilisateur n'en a pas défini pour ce nutriment. */
-export type ObjectifsJournaliers = Record<Nutriment, number | null>;
+/**
+ * Les Objectifs journaliers ; null quand l'utilisateur n'en a pas défini pour ce nutriment. Les Sucres totaux n'en
+ * ont jamais : ils sont affichés pour information, sans alerte (ticket 33).
+ */
+export type ObjectifsJournaliers = Record<NutrimentAvecObjectif, number | null>;
 
 export type EtatDeJauge = "normal" | "approche" | "depasse" | "en_dessous" | "sans_objectif";
 
@@ -16,8 +26,18 @@ export const TOLERANCE_PLAGE = 10;
  * Plage : normale entre 90 % et 110 % inclus, dépassement au-dessus, manque en dessous.
  * Cible : jamais d'alerte en journée.
  */
-export function etatDeJauge(nutriment: Nutriment, valeur: number, objectif: number | null): Jauge {
+export function etatDeJauge(nutriment: NutrimentAvecObjectif, valeur: number, objectif: number | null): Jauge {
   return etatSelonSens(sensDuNutriment(nutriment), valeur, objectif);
+}
+
+/** L'Objectif d'un nutriment quelconque : toujours null pour les Sucres totaux. */
+export function objectifDe(objectifs: ObjectifsJournaliers, nutriment: Nutriment): number | null {
+  return aUnObjectif(nutriment) ? objectifs[nutriment] : null;
+}
+
+/** La jauge d'un nutriment quelconque : les Sucres totaux restent sans Objectif, donc sans alerte. */
+export function jaugeDe(nutriment: Nutriment, valeur: number, objectif: number | null): Jauge {
+  return aUnObjectif(nutriment) ? etatDeJauge(nutriment, valeur, objectif) : { etat: "sans_objectif", pourcentage: null };
 }
 
 /** L'Hydratation (en ml) est une Cible : progression affichée, jamais d'alerte en journée. */
@@ -51,7 +71,7 @@ export function objectifsRestants(
   consommes: ValeursNutritionnelles,
 ): ObjectifsJournaliers {
   return Object.fromEntries(
-    NUTRIMENTS.map((n) => {
+    NUTRIMENTS_AVEC_OBJECTIF.map((n) => {
       const objectif = objectifs[n];
       return [n, objectif === null ? null : Math.round((objectif - consommes[n]) * 100) / 100];
     }),
@@ -67,13 +87,13 @@ export type ResumeDuJour = {
   /** L'état de la jauge des calories (couleur du reste). */
   etatCalories: EtatDeJauge;
   /** Nutriments au-delà de leur Objectif (Plafond dépassé, Plage au-dessus de sa tolérance), dans l'ordre habituel. */
-  depasses: Nutriment[];
+  depasses: NutrimentAvecObjectif[];
   /** Plafonds à 80 % ou plus, pas encore dépassés. */
-  proches: Nutriment[];
+  proches: NutrimentAvecObjectif[];
 };
 
 export function resumeDuJour(totaux: ValeursNutritionnelles, objectifs: ObjectifsJournaliers): ResumeDuJour {
-  const etats = NUTRIMENTS.map((n) => [n, etatDeJauge(n, totaux[n], objectifs[n]).etat] as const);
+  const etats = NUTRIMENTS_AVEC_OBJECTIF.map((n) => [n, etatDeJauge(n, totaux[n], objectifs[n]).etat] as const);
   const objectifCalories = objectifs.calories;
   return {
     calories: totaux.calories,

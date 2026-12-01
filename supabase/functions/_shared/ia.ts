@@ -6,10 +6,12 @@
 // Toute réponse passe par la lecture défensive du noyau métier avant d'être utilisée.
 import {
   NUTRIMENTS,
+  NUTRIMENTS_AVEC_OBJECTIF,
   libelleDeCategorie,
   libelleDuNutriment,
   libelleDuNiveauDActivite,
   libelleDuTypeDeRepas,
+  plafondDeSucresLibres,
   uniteDuNutriment,
   IDEES_RAPIDES,
   ajouterLesSources,
@@ -63,10 +65,10 @@ export function decrireRegles(regles: RegleDuMedecin[]): string {
 /** « Calories : reste 1985 kcal », une ligne par nutriment qui a un Objectif. */
 export function decrireObjectifsRestants(restants: ObjectifsJournaliers | null): string {
   if (!restants) return "Aucun Objectif journalier défini.";
-  return NUTRIMENTS.flatMap((n) => {
+  return NUTRIMENTS_AVEC_OBJECTIF.flatMap((n) => {
     const reste = restants[n];
     if (reste === null) return [];
-    // Tournure sans accord : « Sucres : reste 45.9 g ».
+    // Tournure sans accord : « Sucres libres : reste 45.9 g ».
     return [`${libelleDuNutriment(n)} : reste ${reste} ${uniteDuNutriment(n)}`];
   }).join("\n");
 }
@@ -132,9 +134,9 @@ const iaFactice: IA = {
     const analyse = lireAnalyseRepas({
       constituants: [
         { nom: "Riz blanc cuit", quantite: 150, unite: "g", equivalent_cuisine: "1 bol",
-          calories: 195, proteines: 4, glucides: 42, sucres: 0.1, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0 },
+          calories: 195, proteines: 4, glucides: 42, sucres: 0.1, sucres_libres: 0, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0 },
         { nom: "Sauce arachide", quantite: 200, unite: "ml", equivalent_cuisine: "1 louche",
-          calories: 320, proteines: 12, glucides: 10, sucres: 4, lipides: 26, ags: 6.5, fibres: 3, sel: 1.8 },
+          calories: 320, proteines: 12, glucides: 10, sucres: 4, sucres_libres: 1, lipides: 26, ags: 6.5, fibres: 3, sel: 1.8 },
       ],
       commentaire: `Analyse factice de « ${description} ».\nPoint fort : des glucides pour l'énergie.\nPoint faible : sauce riche en AGS.\nAmélioration : moins de pâte d'arachide.${recue}${precisee}${base}${restants}${regles}`,
     });
@@ -142,13 +144,16 @@ const iaFactice: IA = {
     return { ...analyse, commentaire: ajouterLesSources(analyse.commentaire, sources) };
   },
 
-  // Calories = formule garde-fou + 100 kcal ; les autres valeurs sont fixes.
+  // Calories = formule garde-fou + 100 kcal ; sucres libres = 10 % de ces calories (OMS) ; le reste est fixe.
   async estimerObjectifs({ caloriesGardeFou, objectifsPersonnels, reglesDuMedecin }) {
-    const valeurs = { calories: caloriesGardeFou + 100, proteines: 90, glucides: 330, sucres: 40, lipides: 85, ags: 18, fibres: 30, sel: 5 };
+    const calories = caloriesGardeFou + 100;
+    const valeurs = {
+      calories, proteines: 90, glucides: 330, sucres_libres: plafondDeSucresLibres(calories), lipides: 85, ags: 18, fibres: 30, sel: 5,
+    };
     const contexte = `Objectifs personnels : ${objectifsPersonnels || "aucun"}. Règles du médecin : ${reglesDuMedecin.length}.`;
     return lireEstimationObjectifs({
       objectifs: Object.fromEntries(
-        NUTRIMENTS.map((n) => [n, { valeur: valeurs[n], justification: `Estimation factice. ${contexte}` }]),
+        NUTRIMENTS_AVEC_OBJECTIF.map((n) => [n, { valeur: valeurs[n], justification: `Estimation factice. ${contexte}` }]),
       ),
     });
   },
@@ -193,15 +198,20 @@ const RESERVE_FACTICE = [
 ];
 
 function recetteFactice(nom: string, categorie: string, portions: number) {
-  const ingredient = (nomIngredient: string, quantite: number, calories: number, ags: number) => ({
+  const ingredient = (nomIngredient: string, quantite: number, calories: number, ags: number, sucresLibres: number) => ({
     nom: nomIngredient, quantite, unite: "g", equivalent_cuisine: "",
-    calories, proteines: calories / 20, glucides: calories / 10, sucres: 2, lipides: calories / 40, ags, fibres: 3, sel: 0.5,
+    calories, proteines: calories / 20, glucides: calories / 10, sucres: 2, sucres_libres: sucresLibres, lipides: calories / 40,
+    ags, fibres: 3, sel: 0.5,
   });
   return {
     nom,
     categorie,
     portions,
-    ingredients: [ingredient("Oignon", 150, 60, 0), ingredient(`Base : ${nom}`, 200 * portions, 400 * portions, portions)],
+    // L'oignon n'a que des sucres naturels ; la base, 1 g de sucre ajouté.
+    ingredients: [
+      ingredient("Oignon", 150, 60, 0, 0),
+      ingredient(`Base : ${nom}`, 200 * portions, 400 * portions, portions, 1),
+    ],
     etapes: ["Préparer les ingrédients", "Cuire à feu doux"],
     conservation: "Réfrigérateur 3 jours, congélateur 2 mois",
     ordre_conseille: "Dans l'ordre de la liste",
@@ -234,8 +244,9 @@ export const SCHEMA_ESTIMATION = {
   properties: {
     objectifs: {
       type: "object",
+      // Les Sucres totaux n'ont pas d'Objectif (ticket 33) : seuls les sucres libres ont un plafond.
       properties: Object.fromEntries(
-        NUTRIMENTS.map((n) => [
+        NUTRIMENTS_AVEC_OBJECTIF.map((n) => [
           n,
           {
             type: "object",
@@ -244,7 +255,7 @@ export const SCHEMA_ESTIMATION = {
           },
         ]),
       ),
-      required: [...NUTRIMENTS],
+      required: [...NUTRIMENTS_AVEC_OBJECTIF],
     },
   },
   required: ["objectifs"],
@@ -314,7 +325,7 @@ export function valeursRendezVous(demande: DemandeRendezVous): Record<string, st
       )
       .join("\n");
   const cibles = objectifs
-    ? NUTRIMENTS.flatMap((n) => (objectifs[n] === null ? [] : [`${libelleDuNutriment(n)} ${objectifs[n]} ${uniteDuNutriment(n)}`])).join(", ")
+    ? NUTRIMENTS_AVEC_OBJECTIF.flatMap((n) => (objectifs[n] === null ? [] : [`${libelleDuNutriment(n)} ${objectifs[n]} ${uniteDuNutriment(n)}`])).join(", ")
     : "aucun";
   return {
     samedi,

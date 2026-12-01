@@ -9,7 +9,8 @@ import type { TotauxDUneJournee } from "@/donnees/objectifs";
 import { useCouleursJauge, useTheme } from "@/hooks/use-theme";
 import {
   NUTRIMENTS,
-  etatDeJauge,
+  jaugeDe,
+  objectifDe,
   formaterQuantite,
   journeesDeLaSemaine,
   libelleDEtat,
@@ -42,10 +43,10 @@ export function RecapSemaine({
   const couleurs = useCouleursJauge();
   const [nutriment, setNutriment] = useState<Nutriment>("calories");
 
-  const objectif = objectifs[nutriment];
-  const objectifSemaine = objectifsHebdomadaires(objectifs)[nutriment];
+  const objectif = objectifDe(objectifs, nutriment);
+  const objectifSemaine = objectifDe(objectifsHebdomadaires(objectifs), nutriment);
   const total = totauxSemaine[nutriment];
-  const etatSemaine = etatDeJauge(nutriment, total, objectifSemaine).etat;
+  const etatSemaine = jaugeDe(nutriment, total, objectifSemaine).etat;
   const mention = libelleDEtat(etatSemaine);
   const parJour = journeesDeLaSemaine(aujourdhui).map((journee) => ({
     journee,
@@ -68,7 +69,7 @@ export function RecapSemaine({
                 styles.barre,
                 {
                   height: Math.max((valeur / maximum) * HAUTEUR, valeur > 0 ? 3 : 0),
-                  backgroundColor: couleurs[etatDeJauge(nutriment, valeur, objectif).etat],
+                  backgroundColor: couleurs[jaugeDe(nutriment, valeur, objectif).etat],
                   opacity: journee > aujourdhui ? 0.3 : 1,
                 },
               ]}

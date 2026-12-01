@@ -16,32 +16,46 @@ import { datesDeModification, estimerObjectifs, type ResultatEstimation } from "
 import { lireNombre, versTexte } from "@/lib/saisie";
 import { messageDEchec } from "@/synchro/reseau";
 import {
-  NUTRIMENTS,
+  NUTRIMENTS_AVEC_OBJECTIF,
+  PART_MAX_SUCRES_LIBRES_POURCENT,
   SEUIL_ECART_GARDE_FOU,
+  explicationDuNutriment,
   formaterNombre,
+  plafondDeSucresLibres,
   libelleDuNutriment,
   libelleDuSens,
   reestimationAProposer,
   sensDuNutriment,
   uniteDuNutriment,
-  type Nutriment,
+  type NutrimentAvecObjectif,
   type ObjectifsJournaliers,
 } from "@noyau";
 
-type Saisie = Record<Nutriment, string>;
+type Saisie = Record<NutrimentAvecObjectif, string>;
 
 const versSaisie = (o: ObjectifsJournaliers): Saisie =>
-  Object.fromEntries(NUTRIMENTS.map((n) => [n, versTexte(o[n])])) as Saisie;
+  Object.fromEntries(NUTRIMENTS_AVEC_OBJECTIF.map((n) => [n, versTexte(o[n])])) as Saisie;
 
 /** Champ vide : pas d'Objectif. Renvoie undefined si une valeur est invalide. */
 function depuisSaisie(saisie: Saisie): ObjectifsJournaliers | undefined {
   const objectifs = {} as ObjectifsJournaliers;
-  for (const n of NUTRIMENTS) {
+  for (const n of NUTRIMENTS_AVEC_OBJECTIF) {
     const valeur = lireNombre(saisie[n]);
     if (valeur === undefined || (valeur !== null && valeur <= 0)) return undefined;
     objectifs[n] = valeur;
   }
   return objectifs;
+}
+
+/** Le repère de l'OMS pour les sucres libres (10 % des calories saisies), quand les calories sont lisibles. */
+function reperesOms(calories: string) {
+  const valeur = lireNombre(calories);
+  if (!valeur || valeur <= 0) return null;
+  return (
+    <ThemedText type="small" themeColor="textSecondary">
+      Repère OMS : {formaterNombre(plafondDeSucresLibres(valeur), 0)} g ({PART_MAX_SUCRES_LIBRES_POURCENT} % des calories)
+    </ThemedText>
+  );
 }
 
 type Etat = {
@@ -88,7 +102,7 @@ export default function Objectifs() {
     setEstimationEnCours(false);
     if ("erreur" in resultat) return signalerErreur(resultat.erreur);
     setProposition(resultat);
-    const proposee = Object.fromEntries(NUTRIMENTS.map((n) => [n, versTexte(resultat.estimation[n].valeur)])) as Saisie;
+    const proposee = Object.fromEntries(NUTRIMENTS_AVEC_OBJECTIF.map((n) => [n, versTexte(resultat.estimation[n].valeur)])) as Saisie;
     setEtat((e) => e && { ...e, saisie: proposee });
   }
 
@@ -157,14 +171,16 @@ export default function Objectifs() {
       <Carte
         titre="Objectifs journaliers"
         detail={proposition ? "Proposition de l'IA : vérifie, modifie si besoin, puis applique." : undefined}>
-        {NUTRIMENTS.map((n) => (
+        {NUTRIMENTS_AVEC_OBJECTIF.map((n) => (
           <View key={n} style={styles.objectif}>
             <View style={styles.ligne}>
               <View style={styles.libelle}>
                 <ThemedText>{libelleDuNutriment(n)}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
                   {uniteDuNutriment(n)}, {libelleDuSens(sensDuNutriment(n))}
+                  {explicationDuNutriment(n) && ` (${explicationDuNutriment(n)})`}
                 </ThemedText>
+                {n === "sucres_libres" && reperesOms(etat.saisie.calories)}
               </View>
               <Champ
                 style={styles.valeur}

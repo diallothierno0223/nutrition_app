@@ -11,11 +11,11 @@ import {
 } from "./projection.ts";
 
 const RIEN: ValeursNutritionnelles = {
-  calories: 0, proteines: 0, glucides: 0, sucres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0,
+  calories: 0, proteines: 0, glucides: 0, sucres: 0, sucres_libres: 0, lipides: 0, ags: 0, fibres: 0, sel: 0,
 };
 const MAFE: Constituant = {
   nom: "Mafé", quantite: 300, unite: "g", equivalent_cuisine: "1 louche",
-  calories: 450, proteines: 30, glucides: 15, sucres: 4, lipides: 30, ags: 8, fibres: 4, sel: 2,
+  calories: 450, proteines: 30, glucides: 15, sucres: 4, sucres_libres: 1, lipides: 30, ags: 8, fibres: 4, sel: 2,
 };
 
 const depuisPlat = (id: string, journee: string): Envoi => ({

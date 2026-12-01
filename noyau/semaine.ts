@@ -2,7 +2,7 @@
 // Les Journées sont des dates AAAA-MM-JJ déjà rattachées au bon fuseau : le calcul se fait en UTC, à l'abri
 // des changements d'heure.
 import type { ObjectifsJournaliers } from "./jauges.ts";
-import { NUTRIMENTS } from "./nutriments.ts";
+import { NUTRIMENTS, NUTRIMENTS_AVEC_OBJECTIF } from "./nutriments.ts";
 import type { ValeursNutritionnelles } from "./repas.ts";
 
 const UN_JOUR = 24 * 60 * 60 * 1000;
@@ -30,7 +30,7 @@ export function journeesDeLaSemaine(journee: string): string[] {
 /** L'Objectif hebdomadaire : l'Objectif journalier × 7 (jamais saisi directement). */
 export function objectifsHebdomadaires(journaliers: ObjectifsJournaliers): ObjectifsJournaliers {
   return Object.fromEntries(
-    NUTRIMENTS.map((n) => {
+    NUTRIMENTS_AVEC_OBJECTIF.map((n) => {
       const objectif = journaliers[n];
       return [n, objectif === null ? null : Math.round(objectif * 7 * 100) / 100];
     }),

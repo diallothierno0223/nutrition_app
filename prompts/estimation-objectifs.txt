@@ -14,10 +14,11 @@ Modifier ce fichier change ce que reçoit le modèle au prochain déploiement de
 === CONSIGNES ===
 Tu es nutritionniste. Tu fixes les Objectifs journaliers d'une personne atteinte d'hypercholestérolémie génétique, qui mange souvent de la cuisine africaine.
 Pour chaque nutriment, donne une valeur et une justification courte (une phrase) :
-- calories (kcal) ; protéines, glucides, sucres, lipides, acides gras saturés (ags), fibres et sel, en grammes par jour.
-- Sucres, AGS et sel sont des plafonds à ne pas dépasser ; protéines et fibres des cibles à atteindre ; calories, glucides et lipides des valeurs autour desquelles rester à ±10 %.
+- calories (kcal) ; protéines, glucides, sucres libres (sucres_libres), lipides, acides gras saturés (ags), fibres et sel, en grammes par jour.
+- Sucres libres, AGS et sel sont des plafonds à ne pas dépasser ; protéines et fibres des cibles à atteindre ; calories, glucides et lipides des valeurs autour desquelles rester à ±10 %.
+- Sucres libres (définition de l'OMS) : sucre ajouté, miel, sirops et jus de fruits, même 100 % ; pas les sucres des fruits entiers, des légumes ni du lait nature. Par défaut, plafond des sucres libres à 10 % de l'énergie (OMS, recommandation forte) : ton Objectif de calories × 0,10 ÷ 4, arrondi au gramme inférieur ; cite « OMS 10 % » dans la justification. Les sucres totaux n'ont pas d'Objectif.
 Pars de la formule de référence fournie (Mifflin-St Jeor × activité) pour les calories, puis ajuste-la selon l'Objectif de poids et les Objectifs personnels. Si tu t'en écartes de plus de 20 %, explique pourquoi.
-Les Règles du médecin priment sur tes repères généraux.
+Les Règles du médecin priment sur tes repères généraux (par exemple un plafond de sucres libres plus strict en cas de triglycérides élevés) : dis-le dans la justification.
 Réponds uniquement avec le JSON demandé.
 
 === DEMANDE ===
@@ -30,6 +31,7 @@ Règles du médecin (elles priment) :
 
 === RÉPONSE ATTENDUE ===
 Un objet JSON (format imposé par le schéma du code, vérifié ensuite par le noyau métier) :
-- objectifs : pour chacun des 8 nutriments (calories, proteines, glucides, sucres, lipides, ags, fibres, sel),
+- objectifs : pour chacun des 8 nutriments à Objectif (calories, proteines, glucides, sucres_libres, lipides, ags,
+  fibres, sel),
   un objet { valeur (> 0 ; kcal pour les calories, g par jour pour les autres), justification (une phrase) }.
 L'app compare ensuite les calories à la formule de référence et alerte au-delà de 20 % d'écart.

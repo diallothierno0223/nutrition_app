@@ -109,8 +109,16 @@ L'Objectif journalier multiplié par 7. Il n'est jamais saisi directement.
 _À éviter_ : Quota hebdo
 
 **Plafond** :
-Un Objectif journalier à ne pas dépasser (AGS, Sucres, Sel).
+Un Objectif journalier à ne pas dépasser (AGS, Sucres libres, Sel).
 _À éviter_ : Limite, maximum
+
+**Sucres libres** :
+Les sucres ajoutés par le fabricant, le cuisinier ou à table (sucre, miel, sirops, mélasse), plus tous les sucres des jus de fruits (même 100 %), des smoothies et des concentrés : définition de l'OMS. Pas les sucres des fruits et légumes entiers ni du lait nature. Ils portent le Plafond de sucre, par défaut moins de 10 % de l'Objectif de calories (OMS) ; une Règle du médecin prime. Estimés par l'IA pour chaque Constituant, toujours compris dans les Sucres totaux. Voir `docs/sucres.md`.
+_À éviter_ : Sucres ajoutés (qui ne comptent pas les jus), sucre (seul), sucres rapides
+
+**Sucres totaux** :
+Tous les sucres d'un aliment (glucose, fructose, saccharose, lactose…), naturels ou libres. Affichés pour information : ils n'ont jamais d'Objectif ni d'alerte, pour ne pas décourager les fruits et le lait.
+_À éviter_ : Sucres (seul, dans l'app), sucres naturels (qui n'en sont qu'une partie)
 
 **Cible** :
 Un Objectif journalier à atteindre au minimum (Protéines, Fibres, Hydratation).

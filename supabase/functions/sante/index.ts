@@ -1,11 +1,11 @@
 // Vérification de bout en bout : la fonction répond, utilise le noyau métier, et lit les consignes de l'IA (`prompts/`,
 // embarquées au déploiement). Le mode IA est indiqué, jamais les clés.
 // La session est exigée par la passerelle Supabase (verify_jwt, activé par défaut), pas par ce code.
-import { NUTRIMENTS, emplacementsDe, sensDuNutriment } from "../../../noyau/index.ts";
+import { NUTRIMENTS_AVEC_OBJECTIF, emplacementsDe, sensDuNutriment } from "../../../noyau/index.ts";
 import { NOMS_DE_CONSIGNES, chargerConsignes } from "../_shared/consignes.ts";
 
 Deno.serve(async () => {
-  const sens = Object.fromEntries(NUTRIMENTS.map((n) => [n, sensDuNutriment(n)]));
+  const sens = Object.fromEntries(NUTRIMENTS_AVEC_OBJECTIF.map((n) => [n, sensDuNutriment(n)]));
   const consignes = Object.fromEntries(
     await Promise.all(
       NOMS_DE_CONSIGNES.map(async (nom) => {

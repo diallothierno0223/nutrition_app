@@ -3,6 +3,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
   NUTRIMENTS,
+  NUTRIMENTS_AVEC_OBJECTIF,
   objectifsRestants,
   retirerValeurs,
   totauxDuRepas,
@@ -16,6 +17,8 @@ import { messageDEchecIA, raisonPourLUtilisateur } from "../_shared/openrouter.t
 import { reglesActives } from "../_shared/regles.ts";
 
 const COLONNES_NUTRIMENTS = NUTRIMENTS.join(", ");
+// Les Sucres totaux n'ont pas d'Objectif (ticket 33).
+const COLONNES_OBJECTIFS = NUTRIMENTS_AVEC_OBJECTIF.join(", ");
 const RIEN = Object.fromEntries(NUTRIMENTS.map((n) => [n, 0])) as ValeursNutritionnelles;
 
 type RepasAAnalyser = { id: string; journee: string; statut: string };
@@ -51,7 +54,7 @@ async function objectifsRestantsSansCeRepas(
   repas: RepasAAnalyser,
   actuels: Constituant[],
 ): Promise<ObjectifsJournaliers | null> {
-  const objectifs = await supabase.from("objectifs_journaliers").select(COLONNES_NUTRIMENTS).maybeSingle();
+  const objectifs = await supabase.from("objectifs_journaliers").select(COLONNES_OBJECTIFS).maybeSingle();
   if (objectifs.error) throw new Error(objectifs.error.message);
   if (!objectifs.data) return null;
 

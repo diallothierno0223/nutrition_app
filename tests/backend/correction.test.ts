@@ -68,7 +68,7 @@ describe("correction d'un Repas", () => {
 
     const { error } = await moi.client.from("constituants").insert({
       repas_id: repasId, position: 3, nom: "Huile d'arachide", quantite: 10, unite: "ml", equivalent_cuisine: "1 c. à soupe",
-      calories: 90, proteines: 0, glucides: 0, sucres: 0, lipides: 10, ags: 1.7, fibres: 0, sel: 0,
+      calories: 90, proteines: 0, glucides: 0, sucres: 0, sucres_libres: 0, lipides: 10, ags: 1.7, fibres: 0, sel: 0,
     });
     expect(error).toBeNull();
     expect(await caloriesDuJour(moi, "2026-11-04")).toBe(410);

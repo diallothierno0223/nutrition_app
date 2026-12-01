@@ -24,6 +24,8 @@ function lireConstituant(nom: string, quantite: string, unite: Unite, equivalent
     if (v === undefined || (v !== null && v < 0)) return null;
     constituant[n] = v ?? 0;
   }
+  // Les sucres libres font partie des sucres totaux (ticket 33).
+  if (constituant.sucres_libres > constituant.sucres) return null;
   return constituant;
 }
 
@@ -61,7 +63,8 @@ export function AjoutConstituant({ repasId, onChange }: { repasId: string; onCha
     <View style={styles.bloc}>
       <ThemedText type="smallBold">Nouveau Constituant</ThemedText>
       <ThemedText type="detail">
-        Pour laisser l'IA l'estimer, utilise plutôt une précision et relance l'analyse.
+        Pour laisser l'IA l'estimer, utilise plutôt une précision et relance l'analyse. Sucres libres : sucre ajouté,
+        miel, sirops, jus de fruits ; jamais plus que les sucres totaux.
       </ThemedText>
       <Champ libelle="Nom" placeholder="ex. huile d'arachide" value={nom} onChangeText={setNom} />
       <View style={styles.grille}>
