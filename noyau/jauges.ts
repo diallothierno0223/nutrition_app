@@ -1,4 +1,11 @@
-import { NUTRIMENTS_AVEC_OBJECTIF, sensDuNutriment, type NutrimentAvecObjectif, type Sens } from "./nutriments.ts";
+import {
+  NUTRIMENTS_AVEC_OBJECTIF,
+  aUnObjectif,
+  sensDuNutriment,
+  type Nutriment,
+  type NutrimentAvecObjectif,
+  type Sens,
+} from "./nutriments.ts";
 import type { ValeursNutritionnelles } from "./repas.ts";
 
 /**
@@ -21,6 +28,16 @@ export const TOLERANCE_PLAGE = 10;
  */
 export function etatDeJauge(nutriment: NutrimentAvecObjectif, valeur: number, objectif: number | null): Jauge {
   return etatSelonSens(sensDuNutriment(nutriment), valeur, objectif);
+}
+
+/** L'Objectif d'un nutriment quelconque : toujours null pour les Sucres totaux. */
+export function objectifDe(objectifs: ObjectifsJournaliers, nutriment: Nutriment): number | null {
+  return aUnObjectif(nutriment) ? objectifs[nutriment] : null;
+}
+
+/** La jauge d'un nutriment quelconque : les Sucres totaux restent sans Objectif, donc sans alerte. */
+export function jaugeDe(nutriment: Nutriment, valeur: number, objectif: number | null): Jauge {
+  return aUnObjectif(nutriment) ? etatDeJauge(nutriment, valeur, objectif) : { etat: "sans_objectif", pourcentage: null };
 }
 
 /** L'Hydratation (en ml) est une Cible : progression affichée, jamais d'alerte en journée. */

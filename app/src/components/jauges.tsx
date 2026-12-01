@@ -6,11 +6,14 @@ import { Spacing } from "@/constants/theme";
 import { useCouleursJauge } from "@/hooks/use-theme";
 import {
   NUTRIMENTS,
-  etatDeJauge,
+  aUnObjectif,
+  explicationDuNutriment,
   formaterQuantite,
+  jaugeDe,
   libelleDEtat,
   libelleDuNutriment,
   libelleDuSens,
+  objectifDe,
   sensDuNutriment,
   type ObjectifsJournaliers,
   type ValeursNutritionnelles,
@@ -18,22 +21,27 @@ import {
 
 /**
  * Les jauges du jour : consommation face à l'Objectif journalier, colorées selon leur état. Sous chaque nutriment,
- * ce que demande son Objectif (« à ne pas dépasser », « à atteindre », « à ±10 % »).
+ * ce que demande son Objectif (« à ne pas dépasser », « à atteindre », « à ±10 % »). Les Sucres totaux n'ont pas de
+ * jauge : leur quantité est affichée pour information (ticket 33).
  */
 export function Jauges({ totaux, objectifs }: { totaux: ValeursNutritionnelles; objectifs: ObjectifsJournaliers }) {
   const couleurs = useCouleursJauge();
   return (
     <View style={styles.liste}>
       {NUTRIMENTS.map((n) => {
-        const objectif = objectifs[n];
-        const jauge = etatDeJauge(n, totaux[n], objectif);
+        const objectif = objectifDe(objectifs, n);
+        const jauge = jaugeDe(n, totaux[n], objectif);
         const mention = libelleDEtat(jauge.etat);
+        const explication = explicationDuNutriment(n);
         return (
           <View key={n} style={styles.jauge}>
             <View style={styles.entete}>
               <View style={styles.nom}>
                 <ThemedText type="smallBold">{libelleDuNutriment(n)}</ThemedText>
-                {objectif !== null && <ThemedText type="detail">{libelleDuSens(sensDuNutriment(n))}</ThemedText>}
+                {explication && <ThemedText type="detail">{explication}</ThemedText>}
+                {aUnObjectif(n) && objectif !== null && (
+                  <ThemedText type="detail">{libelleDuSens(sensDuNutriment(n))}</ThemedText>
+                )}
               </View>
               <View style={styles.valeurs}>
                 <ThemedText type="small" themeColor="textSecondary">
@@ -47,7 +55,7 @@ export function Jauges({ totaux, objectifs }: { totaux: ValeursNutritionnelles; 
                 )}
               </View>
             </View>
-            <BarreDeJauge jauge={jauge} />
+            {aUnObjectif(n) && <BarreDeJauge jauge={jauge} />}
           </View>
         );
       })}

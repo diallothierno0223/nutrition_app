@@ -11,7 +11,8 @@ import {
   NUTRIMENTS,
   PERIODES_DE_MOYENNE,
   debutDePeriode,
-  etatDeJauge,
+  jaugeDe,
+  objectifDe,
   formaterQuantite,
   libelleDePeriode,
   libelleDuNutriment,
@@ -72,8 +73,8 @@ export function MoyenneGlobale({
             </ThemedText>
           </View>
           {NUTRIMENTS.map((n) => {
-            const objectif = objectifs[n];
-            const etat = etatDeJauge(n, moyenne[n], objectif).etat;
+            const objectif = objectifDe(objectifs, n);
+            const etat = jaugeDe(n, moyenne[n], objectif).etat;
             return (
               <View key={n} style={[styles.ligne, styles.separee, { borderTopColor: theme.bordure }]}>
                 <ThemedText style={styles.nom}>{libelleDuNutriment(n)}</ThemedText>
