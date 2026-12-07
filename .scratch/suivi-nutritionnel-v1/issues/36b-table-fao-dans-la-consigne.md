@@ -6,7 +6,7 @@ justes.
 
 **Blocked by:** None (can start immediately). Décisions : ticket 36. Demande la clé OpenRouter de l'utilisateur.
 
-**Status:** ready-for-agent
+**Status:** done (banc d'essai et branchement le 7 décembre 2026, en ligne)
 
 - [x] Banc d'essai (environ 0,70 $ au final, Terra seul, 2 répétitions) sur des plats calculés de la FAO en texte avec
       quantités : sauces grasses (feuilles de manioc, gombo, arachide…) et 2 plats peu gras. Variantes : consigne

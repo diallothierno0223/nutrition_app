@@ -4,7 +4,7 @@
 
 **Blocked by:** 21a
 
-**Status:** done
+**Status:** done (reste la vérification en clair et en sombre sur le téléphone)
 
 - [x] Saisie : Plats de la semaine et Mes Plats en lignes de liste « › » (5 au plus, puis « Voir tout ») ; boutons photo et galerie secondaires ; « Analyser et enregistrer » principal, jamais coupé.
 - [x] Profil et Pesées : libellés au-dessus des champs, hauteurs égales, dates courtes ; puces lisibles (sexe, activité).

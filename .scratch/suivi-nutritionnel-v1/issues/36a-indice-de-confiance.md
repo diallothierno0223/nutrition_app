@@ -6,7 +6,7 @@ préciser pour l'améliorer. Je sais alors quand appuyer sur « Préciser ».
 
 **Blocked by:** None (can start immediately). Décisions : ticket 36.
 
-**Status:** ready-for-human (code fait le 7 décembre 2026 ; choix à valider, puis migration en ligne, déploiement de
+**Status:** ready-for-human (en ligne depuis le 7 décembre 2026 ; reste l'essai sur le téléphone et la validation des choix)
 `analyser-repas` et mise à jour sans build, dans cet ordre)
 
 - [x] L'IA rend, avec chaque analyse, un niveau (haute, moyenne, basse), une raison et, sous haute, ce qu'il faut

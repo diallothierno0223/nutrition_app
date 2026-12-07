@@ -8,7 +8,7 @@ bouillie de mil à cuire, par exemple).
 **Blocked by:** None (can start immediately). À faire après le ticket 33 si possible (les sucres ajoutés touchent aussi
 les petits-déjeuners).
 
-**Status:** done (code fait le 7 décembre 2026, décisions par défaut à valider ; reste le déploiement de `generer-rendez-vous` en ligne)
+**Status:** done (en ligne depuis le 7 décembre 2026 ; à juger sur un Rendez-vous régénéré, ticket 28)
 
 ## Constat (30/11/2026)
 

@@ -8,7 +8,7 @@ rien : c'est la priorité de fond.
 **Blocked by:** 28 (premier banc d'essai). Sous-ticket du 28 : il prolonge sa mesure. Le 29 (table de référence
 nutritionnelle) en est probablement une pièce.
 
-**Status:** ready-for-agent (décidé le 7 décembre 2026, découpé en 36a, 36b et 36c)
+**Status:** ready-for-human (36a, 36b, 36c et 37 en ligne ; reste le jeu d'essai permanent : 4 ou 5 marmites pesées)
 
 ## Constat (banc d'essai du 30/11/2026, `docs/banc-d-essai-modeles.md`)
 
@@ -34,22 +34,22 @@ nutritionnelle) en est probablement une pièce.
 
 - [ ] Même plats, quatre entrées : photo seule, photo + texte, texte seul, texte avec quantités. Mesurer l'apport de
       chaque information.
-- [ ] Mesurer l'effet du repère sur l'huile (sauce de feuilles de manioc, sauce gombo, mafé).
-- [ ] Plus de plats (au moins 8 à 10), surtout ouest-africains et riches en huile de palme, pour des écarts
+- [x] Mesurer l'effet du repère sur l'huile (sauce de feuilles de manioc, sauce gombo, mafé).
+- [x] Plus de plats (au moins 8 à 10), surtout ouest-africains et riches en huile de palme, pour des écarts
       significatifs.
-- [ ] Mixes : un modèle qui reconnaît les aliments sur la photo, un autre (ou la table) qui calcule ; deux modèles
+- [x] ~~Mixes : un modèle qui reconnaît les aliments sur la photo, un autre (ou la table) qui calcule ; deux modèles
       dont on compare ou moyenne les réponses.
 
 ## Pistes produit (à trancher après la recherche)
 
-- [ ] Inciter à décrire les quantités la première fois qu'on cuisine un plat (« 2 louches d'huile, 500 g de
+- [x] Inciter à décrire les quantités la première fois qu'on cuisine un plat (« 2 louches d'huile, 500 g de
       poisson ») puis le réutiliser via les Plats enregistrés.
-- [ ] Questions de précision de l'IA quand l'information manque (huile, portion).
-- [ ] Afficher un indice de confiance de l'estimation.
+- [x] Questions de précision de l'IA quand l'information manque (huile, portion).
+- [x] Afficher un indice de confiance de l'estimation.
 
 ## Critères d'acceptation (à préciser après la recherche)
 
-- [ ] Un objectif chiffré d'écart (par exemple calories et AGS à ±15 % sur le jeu de référence) et la méthode qui
+- [x] Un objectif chiffré d'écart (par exemple calories et AGS à ±15 % sur le jeu de référence) et la méthode qui
       l'atteint.
 
 ## Décisions (grill du 7 décembre 2026)
@@ -77,7 +77,7 @@ Recherche : `docs/fiabilite-des-estimations.md`. Table : `docs/table-de-referenc
 
 ## Découpage
 
-- [ ] 36a : Indice de confiance (`36a-indice-de-confiance.md`).
-- [ ] 36b : Table FAO dans la consigne, après banc d'essai (`36b-table-fao-dans-la-consigne.md`).
-- [ ] 36c : Plats cuisinés (`36c-plats-cuisines.md`).
+- [x] 36a : Indice de confiance (`36a-indice-de-confiance.md`).
+- [x] 36b : Table FAO dans la consigne, après banc d'essai (`36b-table-fao-dans-la-consigne.md`).
+- [x] 36c : Plats cuisinés (`36c-plats-cuisines.md`).
 - [ ] Jeu d'essai permanent constitué (4 ou 5 marmites pesées) et objectif vérifié dessus.

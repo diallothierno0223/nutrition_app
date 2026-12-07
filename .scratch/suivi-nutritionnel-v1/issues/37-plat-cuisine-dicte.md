@@ -9,7 +9,7 @@ l'app tienne dans mon quotidien.
 
 **Blocked by:** 36c (Plats cuisinés, fait).
 
-**Status:** ready-for-human (code fait le 7 décembre 2026 ; choix à valider, puis migration en ligne, déploiement de
+**Status:** ready-for-human (en ligne depuis le 7 décembre 2026 ; reste l'essai sur le téléphone et la validation des choix)
 `lire-plat-cuisine` et d'`analyser-repas`, et mise à jour sans build, dans cet ordre)
 
 ## Décisions (7 décembre 2026, demande de l'utilisateur)

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately), mais commence par une recherche (voir ci-dessous) avant toute décision.
 
-**Status:** done (branche à fusionner ; migration et fonctions à mettre en ligne, build de l'app)
+**Status:** done (fusionné, en ligne depuis le 7 décembre 2026 ; choix de l'agent à valider)
 
 ## Constat (29/11/2026)
 

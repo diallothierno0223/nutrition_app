@@ -4,7 +4,7 @@
 
 **Blocked by:** 27
 
-**Status:** ready-for-human (code fait le 1er décembre 2026 ; reste la mise en ligne et l'essai sur le téléphone après la prochaine build)
+**Status:** ready-for-human (en ligne depuis le 7 décembre 2026 ; reste l'essai sur le téléphone)
 
 ## Décisions (1er décembre 2026)
 
@@ -28,6 +28,6 @@
 - [x] Le Commentaire cite les sources utilisées (titre ou site, et lien cliquable), pour que je puisse juger.
 - [x] Garde-fou : nombre de vérifications web par jour plafonné côté serveur (10 sur 24 heures), avec un message clair au-delà.
 - [x] Jamais de recherche web dans les analyses automatiques, l'estimation des Objectifs ou le Rendez-vous du samedi.
-- [ ] Mise en ligne : migration `verifications_web` (`db push`) et fonction `analyser-repas` déployée.
+- [x] Mise en ligne : migration `verifications_web` (`db push`) et fonction `analyser-repas` déployée.
 - [ ] Essai sur le téléphone après la prochaine build (avec les tickets 33 et 35) : un produit de marque, les liens
       qui s'ouvrent, le message au-delà de 10.

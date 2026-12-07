@@ -4,7 +4,7 @@
 
 **Blocked by:** 21 (maquette validée)
 
-**Status:** done
+**Status:** done (reste la vérification en clair et en sombre sur le téléphone)
 
 - [x] Thème : couleur principale terracotta et couleurs des jauges (vert, orange, rouge, gris-bleu), en clair et en sombre (`constants/theme.ts`).
 - [x] Textes : types de titre d'écran, de section et de détail (`themed-text.tsx`).

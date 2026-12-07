@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-human — maquette à valider, puis découpé en 21a et 21b.
+**Status:** done (21a et 21b livrés ; reste la vérification en clair et en sombre sur le téléphone)
 
-- [ ] Maquette HTML (page d'accueil, Saisie, Profil, planche des éléments de base ; clair et sombre) validée par l'utilisateur.
-- [ ] 21a livré : base commune et page d'accueil (`21a-base-commune-et-accueil.md`).
-- [ ] 21b livré : tous les autres écrans (`21b-autres-ecrans.md`).
+- [x] Maquette HTML (page d'accueil, Saisie, Profil, planche des éléments de base ; clair et sombre) validée par l'utilisateur.
+- [x] 21a livré : base commune et page d'accueil (`21a-base-commune-et-accueil.md`).
+- [x] 21b livré : tous les autres écrans (`21b-autres-ecrans.md`).
 
 ## Décisions
 

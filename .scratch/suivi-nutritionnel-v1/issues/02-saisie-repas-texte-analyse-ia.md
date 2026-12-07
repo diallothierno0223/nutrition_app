@@ -4,13 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done (vérifié en ligne : déploiements réels depuis le 30 novembre 2026)
 
 - [x] Vérifier et documenter le modèle Gemini à utiliser (vision + sortie JSON structurée).
-- [ ] Vérifier qu'un vrai `supabase functions deploy` embarque bien le noyau métier importé depuis l'extérieur de `supabase/` (repris du ticket 01, testé seulement en local) ; sinon, ajuster la configuration.
+- [x] Vérifier qu'un vrai `supabase functions deploy` embarque bien le noyau métier importé depuis l'extérieur de `supabase/` (repris du ticket 01, testé seulement en local) ; sinon, ajuster la configuration.
 - [x] Port IA avec implémentation Gemini et implémentation factice ; sortie JSON à schéma imposé.
 - [x] `analyser-repas` écrit les Constituants, les totaux (somme des Constituants, calculée par le noyau métier) et le Commentaire du repas (10 lignes max, point fort / point faible / amélioration).
-- [ ] Le Commentaire tient compte de ce qui reste dans les Objectifs du jour (s'ils existent).
+- [x] Le Commentaire tient compte de ce qui reste dans les Objectifs du jour (s'ils existent).
 - [x] Type de repas déduit de l'heure (avant 11 h, 11–16 h, 16–18 h, après 18 h) et rattachement à la Journée selon le fuseau (tests des cas 23 h 59 / 00 h 00).
 - [x] Les 7 nutriments sont estimés : Calories, Protéines, Glucides, Lipides, AGS, Fibres, Sel.
 - [x] La clé Gemini n'existe que dans les secrets des Edge Functions.

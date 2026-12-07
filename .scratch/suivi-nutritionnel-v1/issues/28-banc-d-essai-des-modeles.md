@@ -4,7 +4,7 @@
 
 **Blocked by:** 27
 
-**Status:** ready-for-agent
+**Status:** ready-for-human (reste le jugement d'un Rendez-vous régénéré sur le téléphone ; listes choisies, choix du modèle au ticket 35)
 
 ## Jeu de référence
 
@@ -54,4 +54,4 @@ L'IA reçoit le nom du plat, ses ingrédients sans quantités (feuille « 09 Mix
 - [x] Script de banc d'essai (hors app, lancé à la main) : envoie chaque Repas à chaque modèle candidat via le port IA, avec la même consigne que l'app, puis enregistre la réponse, la durée et le coût réel rapporté par OpenRouter.
 - [x] Rapport (`docs/banc-d-essai-modeles.md`, 30/11/2026, 4 Repas × 6 modèles) : écart moyen par nutriment (calories, lipides, AGS et sel en priorité, à cause du cholestérol), cas aberrants, coût pour 150 analyses par mois.
 - [ ] Même chose, plus court, pour un Rendez-vous du samedi : jugement de l'utilisateur sur la variété et le réalisme des Recettes.
-- [ ] Choisir les listes de modèles et les mettre à jour dans les secrets (ticket 27).
+- [x] Choisir les listes de modèles et les mettre à jour dans les secrets (ticket 27).

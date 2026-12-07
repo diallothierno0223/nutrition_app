@@ -7,7 +7,7 @@ ce Repas devient un Plat que je réutilise ensuite (×1, ×0,5, ×1,5). Je garde
 **Blocked by:** 36a (confiance haute pour un Repas tiré d'un Plat cuisiné). 36b décide si la table FAO est dans la
 consigne. Décisions : ticket 36.
 
-**Status:** ready-for-human (code fait le 7 décembre 2026 ; choix à valider, puis migration en ligne, déploiement de
+**Status:** ready-for-human (en ligne depuis le 7 décembre 2026 ; reste l'essai sur le téléphone et la validation des choix)
 `analyser-repas` et mise à jour sans build, dans cet ordre)
 
 - [x] « J'ai cuisiné » : nom, date, ingrédients avec quantités (grammes surtout ; louches et cuillères converties

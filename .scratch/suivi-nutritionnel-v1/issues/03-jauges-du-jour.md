@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** ready-for-human (reste à vérifier sur le téléphone que les jauges se mettent à jour après un Repas)
 
 - [x] Objectifs journaliers modifiables à la main (seule source des seuils chiffrés).
 - [x] Vue SQL des totaux du jour par nutriment.

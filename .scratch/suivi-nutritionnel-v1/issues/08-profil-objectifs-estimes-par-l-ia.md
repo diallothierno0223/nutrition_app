@@ -4,7 +4,7 @@
 
 **Blocked by:** 10, 22
 
-**Status:** ready-for-agent
+**Status:** done (le hors-ligne est couvert par le ticket 17)
 
 - [x] Profil : taille, âge, sexe, niveau d'activité, fuseau horaire ; poids = dernière Pesée.
 - [x] Objectifs personnels (texte libre) et Objectif de poids chiffré (variation + échéance).
@@ -13,7 +13,7 @@
 - [x] `estimer-objectifs` (port IA, factice + Gemini) : reçoit Profil, Objectifs personnels, Objectif de poids, Règles du médecin actives et la formule ; renvoie les 8 Objectifs avec une justification chacun ; **n'écrit rien** (testé).
 - [x] Écran : proposition pré-remplie à côté des valeurs actuelles, justifications visibles, chaque valeur modifiable, puis « Appliquer ». Écart avec la formule signalé.
 - [x] Une nouvelle estimation est proposée (bannière) quand le Profil, les Objectifs personnels ou les Règles du médecin changent ; bouton « Réestimer » toujours disponible.
-- [ ] Profil, Objectifs et Règles non modifiables hors ligne (message clair). *(reporté au ticket 17 : sans cache local, tout passe déjà par le réseau et affiche une erreur hors ligne)*
+- [x] Profil, Objectifs et Règles non modifiables hors ligne (message clair). *(reporté au ticket 17 : sans cache local, tout passe déjà par le réseau et affiche une erreur hors ligne)*
 
 ## Avancement
 

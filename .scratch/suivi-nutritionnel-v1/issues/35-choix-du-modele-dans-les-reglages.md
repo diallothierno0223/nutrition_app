@@ -8,7 +8,7 @@ des secours automatiques si le mien ne répond pas.
 **Blocked by:** 28 (banc d'essai : prix et qualité mesurés le 30/11/2026, voir `docs/banc-d-essai-modeles.md`).
 Demande une build (nouvel écran) : à livrer avec la prochaine (ticket 30).
 
-**Status:** ready-for-human (code fait le 7 décembre 2026 ; décisions par défaut à valider, puis migration, fonctions
+**Status:** ready-for-human (en ligne depuis le 7 décembre 2026 ; reste l'essai sur le téléphone et la validation des choix)
 et build à mettre en ligne, et essai sur le téléphone)
 
 ## Idée de départ (30/11/2026)

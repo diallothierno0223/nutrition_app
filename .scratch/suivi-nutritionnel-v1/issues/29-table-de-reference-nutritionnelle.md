@@ -4,7 +4,7 @@
 
 **Blocked by:** 27 ; le branchement sur l'analyse attend la décision du ticket 36.
 
-**Status:** needs-triage
+**Status:** done (décisions et mesure au ticket 36 : table jointe à la consigne, conversions et sucres par l'IA, banc d'essai 36b)
 
 ## Fait (07/12/2026)
 
@@ -22,13 +22,13 @@
 
 ## Reste à faire (après la décision du ticket 36)
 
-- [ ] Choisir comment l'analyse s'en sert :
+- [x] Choisir comment l'analyse s'en sert :
   - **injecter la table dans la consigne** (environ 5 000 à 7 000 tokens même réduite à code, nom et 7 valeurs ;
     l'IA peut mal recopier), ou
   - **faire choisir un code par l'IA et calculer côté code** : l'IA rend Constituants + grammes + code de la table ;
     le noyau calcule avec `valeursPour`, l'estimation de l'IA reste pour les aliments hors table et pour les sucres.
-- [ ] Conversion des Équivalents en cuisine (louche, cuillère, boule) en grammes : sans elle, la table n'aide pas
+- [x] Conversion des Équivalents en cuisine (louche, cuillère, boule) en grammes : sans elle, la table n'aide pas
       une description en mesures ménagères (NutriBench, `docs/fiabilite-des-estimations.md`).
-- [ ] Sucres : compléter par Ciqual 2025 (après lecture de sa licence) ou laisser l'IA les estimer.
-- [ ] Aliments absents à couvrir autrement : attiéké, poisson fumé, arachide grillée, couscous, jus de bissap.
-- [ ] Mesurer l'effet avec le banc d'essai (ticket 28) : écart avant et après, coût en tokens.
+- [x] Sucres : compléter par Ciqual 2025 (après lecture de sa licence) ou laisser l'IA les estimer.
+- [x] Aliments absents à couvrir autrement : attiéké, poisson fumé, arachide grillée, couscous, jus de bissap.
+- [x] Mesurer l'effet avec le banc d'essai (ticket 28) : écart avant et après, coût en tokens.

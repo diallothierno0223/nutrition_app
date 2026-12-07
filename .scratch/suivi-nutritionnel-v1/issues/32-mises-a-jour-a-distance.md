@@ -4,14 +4,14 @@
 
 **Blocked by:** None — à faire en fin de parcours, avec la dernière build nécessaire (ex. ticket 30).
 
-**Status:** ready-for-human (variables d'environnement EAS, build et premier envoi : accord de l'utilisateur, compte Expo)
+**Status:** done (mises à jour sans build vérifiées sur le téléphone le 7 décembre 2026 : Plats cuisinés reçus sans réinstaller)
 
 - [x] Installer et configurer `expo-updates` (version d'exécution, canal `preview` dans `app/eas.json`).
 - [x] `eas update:configure` : la doc actuelle indique qu'il ne modifie que des fichiers locaux (`runtimeVersion`, `updates.url` dans `app.json`, `channel` dans `eas.json`) ; fait à la main. Le canal est créé côté Expo par la première build ou le premier `eas update --channel preview`.
-- [ ] Variables `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_ANON_KEY` dans l'environnement EAS `preview` (`eas env:create`, voir README) : sans elles, une mise à jour perdrait l'adresse Supabase.
-- [ ] Une build `preview` qui embarque `expo-updates`.
+- [x] Variables `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_ANON_KEY` dans l'environnement EAS `preview` (`eas env:create`, voir README) : sans elles, une mise à jour perdrait l'adresse Supabase.
+- [x] Une build `preview` qui embarque `expo-updates`.
 - [x] Documenter dans le README : `eas update --channel preview` pour publier, et quand une build reste nécessaire.
-- [ ] Vérifier : publier un petit changement, le voir arriver au redémarrage de l'app.
+- [x] Vérifier : publier un petit changement, le voir arriver au redémarrage de l'app.
 
 ## Avancement
 
