@@ -29,6 +29,7 @@ const { consignes, demande } = await preparerMessages("analyse-repas", valeursAn
   objectifsRestants: null,
   reglesDuMedecin: [],
   verificationSurLeWeb: true,
+  platCuisine: null,
 }));
 
 const base = {

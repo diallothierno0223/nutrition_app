@@ -6,10 +6,12 @@ import {
   NUTRIMENTS,
   NUTRIMENTS_AVEC_OBJECTIF,
   objectifsRestants,
+  plafonnerLaConfiance,
   retirerValeurs,
   totauxDuRepas,
   type Constituant,
   type ObjectifsJournaliers,
+  type PlatCuisine,
   type ValeursNutritionnelles,
 } from "../../../noyau/index.ts";
 import { clePublique } from "../_shared/cles.ts";
@@ -45,6 +47,25 @@ async function constituantsActuels(supabase: SupabaseClient, repas: RepasAAnalys
     .order("position");
   if (error) throw new Error(error.message);
   return data as unknown as Constituant[];
+}
+
+/**
+ * Le Plat cuisiné dont vient la part (ticket 36c), avec ses ingrédients ; null pour un Repas ordinaire, ou si le
+ * Plat cuisiné a été supprimé entre-temps.
+ */
+async function platCuisineDuRepas(supabase: SupabaseClient, platCuisineId: string | null): Promise<PlatCuisine | null> {
+  if (!platCuisineId) return null;
+  const { data, error } = await supabase
+    .from("plats_cuisines")
+    .select("nom, cuisine_le, poids_cuit_g, ingredients:ingredients_de_plat_cuisine (nom, quantite)")
+    .eq("id", platCuisineId)
+    .order("position", { referencedTable: "ingredients_de_plat_cuisine" })
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const { poids_cuit_g: poids, ...reste } = data as unknown as PlatCuisine;
+  // PostgREST rend un numeric en nombre ; null reste null.
+  return { ...reste, poids_cuit_g: poids === null ? null : Number(poids) };
 }
 
 /**
@@ -88,7 +109,7 @@ Deno.serve(async (requete) => {
 
   const { data: repas } = await supabase
     .from("repas")
-    .select("id, description, photo_chemin, precision, type_repas, journee, statut")
+    .select("id, description, photo_chemin, precision, type_repas, journee, statut, plat_cuisine_id")
     .eq("id", repasId)
     .maybeSingle();
   if (!repas) return Response.json({ erreur: "Repas introuvable" }, { status: 404 });
@@ -109,6 +130,7 @@ Deno.serve(async (requete) => {
 
   try {
     const actuels = await constituantsActuels(supabase, repas);
+    const platCuisine = await platCuisineDuRepas(supabase, repas.plat_cuisine_id);
     const analyse = await iaDepuisEnvironnement(await choixDesModeles(supabase, null)).analyserRepas({
       description: repas.description,
       photo: await lirePhoto(supabase, repas.photo_chemin),
@@ -118,12 +140,14 @@ Deno.serve(async (requete) => {
       objectifsRestants: await objectifsRestantsSansCeRepas(supabase, repas, actuels),
       reglesDuMedecin: await reglesActives(supabase, null),
       verificationSurLeWeb,
+      platCuisine,
     });
+    // Enregistre aussi, à la première analyse réussie d'une part de Plat cuisiné, le Plat « … : ma part » (SQL).
     const { error } = await supabase.rpc("enregistrer_analyse", {
       p_repas_id: repas.id,
       p_constituants: analyse.constituants,
       p_commentaire: analyse.commentaire,
-      p_confiance: analyse.confiance,
+      p_confiance: plafonnerLaConfiance(analyse.confiance, platCuisine),
     });
     if (error) throw new Error(error.message);
     return Response.json({ repas_id: repas.id, statut: "analyse" });

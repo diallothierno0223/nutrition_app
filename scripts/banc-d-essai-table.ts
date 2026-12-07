@@ -150,6 +150,7 @@ async function essayer(cle: string, modele: string, variante: Variante, cas: Cas
     objectifsRestants: null,
     reglesDuMedecin: [],
     verificationSurLeWeb: false,
+    platCuisine: null,
   };
   const base = { variante: variante.id, cas: cas.code, repetition };
   const debut = Date.now();

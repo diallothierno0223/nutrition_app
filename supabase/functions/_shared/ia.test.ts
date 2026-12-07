@@ -47,6 +47,7 @@ const ANALYSE: DemandeAnalyseRepas = {
   objectifsRestants: OBJECTIFS,
   reglesDuMedecin: [REGLE],
   verificationSurLeWeb: false,
+  platCuisine: null,
 };
 const ESTIMATION: DemandeEstimationObjectifs = {
   profil: { taille_cm: 175, sexe: "homme", niveau_activite: "modere", date_naissance: "2004-03-03" } as never,
@@ -237,6 +238,52 @@ describe("Indice de confiance (ticket 36a)", () => {
     const photo = { typeMime: "image/jpeg", octets: new Uint8Array(3) };
     const photoSeule = await iaFactice.analyserRepas({ ...ANALYSE, description: "", photo });
     expect(photoSeule.confiance.niveau).toBe("basse");
+  });
+});
+
+describe("part d'un Plat cuisiné (ticket 36c)", () => {
+  const MAFE = {
+    nom: "Mafé",
+    cuisine_le: "2026-12-07",
+    poids_cuit_g: 2400,
+    ingredients: [
+      { nom: "Huile d'arachide", quantite: "3 louches" },
+      { nom: "Poulet", quantite: "800 g" },
+    ],
+  };
+  const PART: DemandeAnalyseRepas = { ...ANALYSE, description: "Mafé : 300 g de sauce", platCuisine: MAFE };
+
+  it("hors Plat cuisiné, la demande dit « aucun »", () => {
+    expect(valeursAnalyse(ANALYSE).plat_cuisine).toBe("aucun");
+  });
+
+  it("donne au modèle la composition de la marmite et son poids cuit", () => {
+    const demande = remplirDemande(fichier("analyse-repas").demande, valeursAnalyse(PART));
+    expect(demande).toContain("Mafé, cuisiné le 2026-12-07");
+    expect(demande).toContain("- Huile d'arachide : 3 louches");
+    expect(demande).toContain("- Poulet : 800 g");
+    expect(demande).toContain("Poids de la marmite cuite : 2400 g");
+  });
+
+  it("dit quand la marmite cuite n'a pas été pesée", () => {
+    const valeurs = valeursAnalyse({ ...PART, platCuisine: { ...MAFE, poids_cuit_g: null } });
+    expect(valeurs.plat_cuisine).toContain("Poids de la marmite cuite : non pesé");
+  });
+
+  it("a sa consigne : rapporter la marmite à la part, estimer l'évaporation sans poids cuit, confiance haute avec", () => {
+    const { consignes } = fichier("analyse-repas");
+    expect(consignes).toMatch(/plat cuisiné/i);
+    expect(consignes).toMatch(/poids de la marmite cuite/);
+    expect(consignes).toMatch(/évaporation/);
+    expect(consignes).toMatch(/pas dans la marmite/);
+  });
+
+  it("l'IA factice : haute avec le poids cuit et la part pesée, moyenne sans poids cuit", async () => {
+    expect((await iaFactice.analyserRepas(PART)).confiance.niveau).toBe("haute");
+    const sansPoids = await iaFactice.analyserRepas({ ...PART, platCuisine: { ...MAFE, poids_cuit_g: null } });
+    expect(sansPoids.confiance).toMatchObject({ niveau: "moyenne" });
+    expect(sansPoids.confiance.a_preciser).toMatch(/poids de la marmite cuite/);
+    expect((await iaFactice.analyserRepas(PART)).commentaire).toContain("Plat cuisiné : Mafé");
   });
 });
 

@@ -51,7 +51,7 @@ describe("export des données", () => {
   it("exporte toutes les tables créées par les migrations", () => {
     const dossier = join(import.meta.dirname, "..", "..", "supabase", "migrations");
     const creees = readdirSync(dossier)
-      .flatMap((f) => [...readFileSync(join(dossier, f), "utf8").matchAll(/create table public\.(\w+)/gi)])
+      .flatMap((f) => [...readFileSync(join(dossier, f), "utf8").matchAll(/create table (?:if not exists )?public\.(\w+)/gi)])
       .map((m) => m[1]);
     expect([...TABLES_EXPORTEES].sort()).toEqual([...new Set(creees)].sort());
   });
