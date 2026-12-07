@@ -53,6 +53,7 @@ function Navigation() {
         <Stack.Screen name="reglages/notifications" options={{ headerShown: true, title: "Notifications" }} />
         <Stack.Screen name="reglages/sante" options={{ headerShown: true, title: "Santé connectée" }} />
         <Stack.Screen name="reglages/samedi" options={{ headerShown: true, title: "Rendez-vous du samedi" }} />
+        <Stack.Screen name="reglages/modele" options={{ headerShown: true, title: "Modèle d'IA" }} />
         <Stack.Screen name="reglages/donnees" options={{ headerShown: true, title: "Données" }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
