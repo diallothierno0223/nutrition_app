@@ -10,11 +10,14 @@ import { Carte } from "@/components/carte";
 import { Champ } from "@/components/champ";
 import { Ecran } from "@/components/ecran";
 import { ListeDePlats } from "@/components/liste-de-plats";
+import { MesPlatsCuisines } from "@/components/mes-plats-cuisines";
 import { Rayons, Spacing } from "@/constants/theme";
 import type { PhotoChoisie } from "@/donnees/photos";
 import { listerPlats, listerPlatsDeLaSemaine, type Plat } from "@/donnees/plats";
-import { saisirRepas } from "@/donnees/repas";
+import { listerPlatsCuisines, type PlatCuisineResume } from "@/donnees/plats-cuisines";
+import { fuseauDuTelephone, saisirRepas } from "@/donnees/repas";
 import { rafraichirNotifications } from "@/notifications/programmation";
+import { journeeDe } from "@noyau";
 
 const SOURCES = {
   camera: {
@@ -37,12 +40,14 @@ export default function Saisie() {
   const { signalerErreur } = useBulle();
   const [plats, setPlats] = useState<Plat[]>([]);
   const [platsDeLaSemaine, setPlatsDeLaSemaine] = useState<Plat[]>([]);
+  const [platsCuisines, setPlatsCuisines] = useState<PlatCuisineResume[]>([]);
 
   // Rechargés à chaque retour sur l'onglet : un Plat créé ou supprimé ailleurs apparaît ou disparaît.
   useFocusEffect(
     useCallback(() => {
       listerPlatsDeLaSemaine().then(setPlatsDeLaSemaine, () => undefined);
       listerPlats().then(setPlats, () => undefined);
+      listerPlatsCuisines().then(setPlatsCuisines, () => undefined);
     }, []),
   );
 
@@ -110,6 +115,8 @@ export default function Saisie() {
           enCours={envoi}
         />
       </Carte>
+
+      <MesPlatsCuisines plats={platsCuisines} aujourdhui={journeeDe(new Date(), fuseauDuTelephone())} />
 
       <ListeDePlats titre="Plats de la semaine" detail="Du Rendez-vous du samedi, pour une portion" plats={platsDeLaSemaine} />
       <ListeDePlats titre="Mes Plats" plats={plats} />

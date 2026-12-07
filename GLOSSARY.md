@@ -31,7 +31,7 @@ Un texte ajouté après coup à un Repas pour corriger son analyse (« j'ai ajou
 _À éviter_ : Note (réservé à la photo), correction
 
 **Indice de confiance** :
-À quel point se fier aux chiffres d'un Repas analysé : haute (quantités données pour les aliments qui comptent, huile comprise), moyenne ou basse (photo seule sans quantités), avec une raison courte et, sous haute, ce qu'il faut préciser pour l'améliorer. Donné par l'IA à chaque analyse et réécrit à chaque relance ; l'huile et les matières grasses des sauces comptent en premier. Affiché sur la carte du Repas seulement s'il n'est pas haut. Un Repas en attente ou tiré d'un Plat n'en a pas.
+À quel point se fier aux chiffres d'un Repas analysé : haute (quantités données pour les aliments qui comptent, huile comprise), moyenne ou basse (photo seule sans quantités), avec une raison courte et, sous haute, ce qu'il faut préciser pour l'améliorer. Donné par l'IA à chaque analyse et réécrit à chaque relance ; l'huile et les matières grasses des sauces comptent en premier. Affiché sur la carte du Repas seulement s'il n'est pas haut. Pour une part de Plat cuisiné : haute avec le poids de la marmite cuite, moyenne au plus sans lui. Un Repas en attente n'en a pas ; un Repas tiré d'un Plat reprend celui du Plat, s'il en a un (seul le Plat issu d'une part de Plat cuisiné en garde un).
 _À éviter_ : Fiabilité, précision (réservé à la Précision), score
 
 **Vérification sur le web** :
@@ -39,8 +39,12 @@ Une relance de l'analyse d'un Repas, demandée par l'utilisateur, où l'IA s'aid
 _À éviter_ : Recherche, analyse web
 
 **Plat** :
-Un modèle réutilisable de Repas (par exemple un plat de batch cooking), avec ses Constituants pour une portion. Réutiliser un Plat en copie les Constituants dans un nouveau Repas ; modifier le Plat ne change jamais les Repas déjà enregistrés.
+Un modèle réutilisable de Repas (par exemple un plat de batch cooking), avec ses Constituants pour une portion. Réutiliser un Plat en copie les Constituants dans un nouveau Repas ; modifier le Plat ne change jamais les Repas déjà enregistrés. La première part analysée d'un Plat cuisiné devient automatiquement un Plat.
 _À éviter_ : Recette (réservé aux suggestions du samedi), repas global, modèle
+
+**Plat cuisiné** :
+Ce que l'utilisateur a mis dans une marmite qu'il a cuisinée : nom, date de cuisson, ingrédients avec leurs quantités (grammes pesés surtout ; louches et cuillères converties par l'IA) et, s'il a pu la peser, le poids de la marmite cuite. Pas de nombre de parts. Une part se décrit depuis le Plat cuisiné (« 300 g de sauce », plus ce qui n'était pas dans la marmite) et l'IA la calcule d'après la marmite ; la première part analysée devient un Plat (« Mafé du 7/12 : ma part »). Il peut venir d'une Recette (« Je l'ai cuisinée »).
+_À éviter_ : Plat (le modèle réutilisable d'une part), Recette (la suggestion du samedi), marmite (seule), batch
 
 **Coefficient de portion** :
 Le multiplicateur (×0,5, ×1,5…) appliqué aux Constituants d'un Plat quand on le réutilise dans un Repas.
