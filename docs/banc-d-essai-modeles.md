@@ -78,3 +78,62 @@ Coûts réels rapportés par OpenRouter (champ `usage.cost`).
 
 À décider par l'utilisateur ; le changement se fait dans `MODELES_PAR_DEFAUT` (ou les secrets
 `OPENROUTER_MODELES_ANALYSE` / `OPENROUTER_MODELES_REDACTION`), sans build.
+
+# Table FAO dans la consigne (ticket 36b, 7 décembre 2026)
+
+Script : `scripts/banc-d-essai-table.ts`. Réponses brutes : `donnees-de-test/banc-d-essai/table-2026-12-07T19-44-42-988Z.json`
+(non versionné). Modèle : `openai/gpt-6.1-terra`, 2 répétitions, 64 analyses, environ 0,70 $ au total.
+
+## Les cas
+
+8 plats de la table FAO d'Afrique de l'Ouest, présentés comme un Plat cuisiné (ticket 36c) : les ingrédients crus
+pesés de la première recette du plat (feuille « 09 Mixed dishes »), le poids de la marmite cuite (ingrédients × facteur
+de rendement) et une part de 300 g. Vraie valeur : le plat de la table (feuille « 03 ») × 3.
+
+- 6 plats gras : sauce de feuilles de manioc à l'huile de palme rouge (14_025), sauce d'arachide (14_008), sauce
+  gombo à l'huile de palme (14_019), sauce graine (14_023), sauce à l'huile de palme rouge (14_005), macaroni jollof
+  (01_156) ;
+- 2 plats peu gras : soupe aux choux (14_034), niébé et riz bouillis (03_143).
+
+Variantes de la consigne : sans la phrase sur l'huile des sauces (« sans repère »), la consigne actuelle (« repère »),
+la consigne actuelle + la table de référence du ticket 29 sans les 8 plats mesurés (« table »), et la même avec un
+effort de réflexion « medium ».
+
+## Résultats
+
+Écart absolu moyen sur les 16 analyses de chaque variante (biais signé entre parenthèses) :
+
+| Variante | Calories | Lipides | AGS | Sel | À ±20 % (calories) | Coût par analyse | Durée |
+|---|---|---|---|---|---|---|---|
+| Sans repère | 15 % (−9 %) | 20 % (0 %) | 19 % (−16 %) | 11 % (−11 %) | 14/16 | 0,007 $ | 16 s |
+| Repère (actuel) | 13 % (−6 %) | 14 % (−2 %) | 15 % (−12 %) | 11 % (−10 %) | 14/16 | 0,007 $ | 17 s |
+| **Table** | **5 % (−4 %)** | **4 % (−2 %)** | 15 % (−14 %) | 13 % (−13 %) | **16/16** | 0,016 $ | 16 s |
+| Table + réflexion « medium » | 5 % (−4 %) | 5 % (−1 %) | 12 % (−11 %) | 13 % (−12 %) | 16/16 | 0,019 $ | 26 s |
+
+Plat par plat (variante « table », moyenne des 2 répétitions) : la sauce de feuilles de manioc tombe juste (792/792
+kcal, AGS 34,0/34,2 g), alors que le premier banc d'essai (texte sans quantités) sous-estimait ses AGS de 36 à 65 %.
+Le seul gros écart restant est la **sauce graine** : 523/597 kcal avec la table, mais **258/597 kcal sans** (la noix
+de palme est bouillie puis pressée, et le modèle ne sait pas quelle part du gras finit dans la sauce). L'écart des AGS
+vient surtout d'elle (16,9/19,4 g) et de la soupe aux choux (0,0/0,1 g : écart relatif énorme sur une valeur
+minuscule).
+
+## Ce qu'on en retient
+
+- **Les quantités pesées font l'essentiel** : même sans table, 13 % d'écart en calories, à comparer aux 30 % de
+  la photo seule dans la littérature (`docs/fiabilite-des-estimations.md`). Les Plats cuisinés (ticket 36c) sont la
+  bonne piste.
+- **La table divise encore l'écart par 2 à 3** (calories 13 → 5 %, lipides 14 → 4 %) et rattrape la sauce graine.
+  Biais : les vraies valeurs viennent de la même table que celle donnée au modèle, ce qui l'avantage ; sur de vrais
+  plats, le gain sera moindre. Le jeu d'essai permanent (marmites pesées par l'utilisateur, ticket 36) le dira.
+- **Le repère d'huile aide un peu** (lipides 20 → 14 %) sans faire surestimer les plats peu gras : on le garde.
+- **Le sel reste sous-estimé** d'environ 12 % dans toutes les variantes (bouillon-cube et sel de la marmite) : à
+  surveiller.
+- **La réflexion « medium »** n'apporte rien de net (AGS 15 → 12 %) pour +20 % de coût et +60 % de durée : on reste
+  en « low ».
+- **Coût** : la table ajoute environ 14 000 tokens par appel. Le cache d'OpenRouter les facture 10 fois moins quand
+  les appels se suivent de près (0,008 $ au lieu de 0,016 $ ici) ; pour des Repas espacés dans la journée, compter
+  plutôt 0,016 $, soit environ 2,4 $ par mois pour 150 analyses au lieu de 1 $.
+
+## Décision (prise par l'utilisateur au grill du ticket 36, sous réserve de ce banc d'essai)
+
+La table aide : elle passe dans la consigne de chaque analyse de Repas, repère d'huile gardé, effort « low ».
