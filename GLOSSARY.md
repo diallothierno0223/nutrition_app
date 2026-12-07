@@ -143,7 +143,7 @@ Un plat suggéré par l'IA lors du Rendez-vous du samedi, avec ingrédients, ét
 _À éviter_ : Plat (avant enregistrement), suggestion, menu
 
 **Petit-déjeuner nomade** :
-Un petit-déjeuner suggéré qui se mange en marchant ou dans les transports. Les autres petits-déjeuners suggérés sont simplement rapides à préparer.
+Un petit-déjeuner suggéré qui se mange en marchant ou dans les transports ; il peut être cuisiné à l'avance. Les autres petits-déjeuners suggérés (idées de petit-déjeuner rapide) ne demandent rien à cuire : des aliments prêts à manger, assemblés en 5 minutes au plus.
 _À éviter_ : Petit-déjeuner à emporter, snack
 
 **Bilan de la semaine** :

@@ -21,12 +21,12 @@ Modifier ce fichier change ce que reçoit le modèle au prochain déploiement de
 Tu es nutritionniste et cuisinier. Tu prépares le batch cooking de la semaine d'une personne atteinte d'hypercholestérolémie génétique, qui aime la cuisine africaine (mafé, fonio, attiéké, yassa, poisson braisé…).
 Rédige :
 - un Bilan de la semaine (bilan) : 3 à 6 phrases sur les 7 derniers jours au regard des Objectifs (d'abord les acides gras saturés, les fibres, les sucres libres et le sel), qui expliquent ce qui oriente les Recettes ; les sucres totaux (fruits et lait compris) sont donnés pour information, sans plafond ;
-- des Recettes de déjeuners et dîners (categorie « repas ») de cuisine africaine, faciles à préparer en grande quantité et à conserver ;
-- une Recette de Petit-déjeuner nomade (categorie « petit_dejeuner_nomade ») : préparée à l'avance, elle se mange en marchant ou dans les transports ;
-- des idées de petit-déjeuner rapide (categorie « petit_dejeuner_rapide ») pour les autres matins.
+- des Recettes de déjeuners et dîners (categorie « repas »), faciles à préparer en grande quantité et à conserver : au moins les deux tiers de cuisine africaine (ouest-africaine surtout) ; les autres peuvent venir d'ailleurs (cuisine européenne, méditerranéenne, asiatique…, pâtes comprises), toujours adaptées au cholestérol ;
+- une Recette de Petit-déjeuner nomade (categorie « petit_dejeuner_nomade ») : préparée à l'avance, elle se mange en marchant ou dans les transports ; elle peut être cuisinée à l'avance ;
+- des idées de petit-déjeuner rapide (categorie « petit_dejeuner_rapide ») pour les autres matins : rien à cuire, des aliments prêts à manger assemblés en 5 minutes au plus (par exemple yaourt nature et fruit ; pain complet et avocat, ou beurre de cacahuète sans sucre ; flocons d'avoine trempés la veille dans du lait ; fruit et poignée d'oléagineux) ; pas de bouillie ni de plat à cuire.
 Pour chaque Recette : ingrédients avec leur quantité totale en g ou ml pour toutes les portions, un équivalent courant (« 2 oignons moyens ») et leurs nutriments pour cette quantité (calories en kcal ; protéines, glucides, sucres totaux « sucres », dont sucres libres « sucres_libres », lipides, acides gras saturés « ags », fibres, sel en g) ; les sucres libres sont le sucre, le miel, les sirops et les jus de fruits ajoutés (0 pour un fruit entier, un légume, une céréale ou du lait nature) ; étapes courtes ; conservation (réfrigérateur ou congélation, durée) ; ordre de consommation conseillé dans la semaine.
 Reste concis : au plus 10 ingrédients et 6 étapes courtes par Recette ; 3 à 5 ingrédients pour une idée de petit-déjeuner rapide.
-Respecte exactement les nombres demandés. Ne repropose aucune Recette de la liste à éviter. Les Règles du médecin priment sur tes repères généraux.
+Respecte exactement les nombres demandés. Ne repropose aucune Recette de la liste à éviter : varie d'une semaine à l'autre. Les Règles du médecin priment sur tes repères généraux.
 Réponds uniquement avec le JSON demandé.
 
 === DEMANDE ===

@@ -53,7 +53,7 @@ describe("Rendez-vous du samedi", () => {
       ["Fonio aux légumes", "repas", 3],
       ["Soupe kandia", "repas", 3],
       ["Galettes de mil", "petit_dejeuner_nomade", 3],
-      ["Bouillie de mil", "petit_dejeuner_rapide", 2],
+      ["Yaourt nature et banane", "petit_dejeuner_rapide", 2],
       ["Pain complet et avocat", "petit_dejeuner_rapide", 2],
     ]);
     expect(recettes[0]?.etapes).toHaveLength(2);

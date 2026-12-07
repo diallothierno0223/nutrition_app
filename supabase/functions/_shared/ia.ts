@@ -123,7 +123,7 @@ export function iaDepuisEnvironnement(): IA {
   throw new Error("IA_MODE doit valoir « factice », « openrouter » ou « gemini »");
 }
 
-const iaFactice: IA = {
+export const iaFactice: IA = {
   // Avec une vérification sur le web : une source fictive à la fin du Commentaire.
   async analyserRepas({ description, photo, precision, constituantsActuels, objectifsRestants, reglesDuMedecin, verificationSurLeWeb }) {
     const recue = photo ? `\nPhoto reçue (${photo.octets.length} octets).` : "";
@@ -170,7 +170,7 @@ const iaFactice: IA = {
     const recettes = [
       ...choisies.map((nom, i) => recetteFactice(nom, "repas", base + (i < reglages.portions % reglages.recettes ? 1 : 0))),
       recetteFactice("Galettes de mil", "petit_dejeuner_nomade", reglages.portionsNomade),
-      recetteFactice("Bouillie de mil", "petit_dejeuner_rapide", Math.max(1, Math.ceil(reglages.matinsRapides / 2))),
+      recetteFactice("Yaourt nature et banane", "petit_dejeuner_rapide", Math.max(1, Math.ceil(reglages.matinsRapides / 2))),
       recetteFactice("Pain complet et avocat", "petit_dejeuner_rapide", Math.max(1, Math.floor(reglages.matinsRapides / 2))),
     ];
     return lireRendezVous(
