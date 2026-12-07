@@ -34,7 +34,7 @@ l'app tienne dans mon quotidien.
       `prompts/`, validée par le noyau ; erreurs lisibles (« l'IA n'a reconnu aucun ingrédient… »).
 - [x] Le texte dicté est enregistré avec le Plat cuisiné et transmis à l'IA lors de l'analyse d'une part.
 - [x] Tests : noyau (lecture de la réponse), fonctions (consigne, IA factice), backend (appel de la fonction).
-- [ ] Mise en ligne : migration (si colonne), déploiement de la nouvelle fonction et d'`analyser-repas`, mise à jour sans
+- [x] Mise en ligne : migration (si colonne), déploiement de la nouvelle fonction et d'`analyser-repas`, mise à jour sans
       build.
 
 ## Ce qui a été fait
@@ -100,3 +100,8 @@ l'app tienne dans mon quotidien.
 Les tests backend qui appellent `lire-plat-cuisine` (3) et celui qui vérifie le texte dicté transmis par
 `analyser-repas` ne passent qu'avec les Edge Functions servies depuis cette branche (le Supabase local servait le
 dossier principal pendant le développement) ; les autres passent (migration appliquée localement).
+
+## Mise en ligne (7 décembre 2026)
+
+Migration `20261207190000_plat_cuisine_dicte` appliquée en ligne ; `lire-plat-cuisine`, `analyser-repas` et `sante`
+déployées ; mise à jour sans build `9b58c5f9` (canal preview). Reste : vérifier sur le téléphone.
