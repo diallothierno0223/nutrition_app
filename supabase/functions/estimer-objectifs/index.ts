@@ -5,6 +5,7 @@ import { ageA, besoinEnergetique, ecartAvecGardeFou, journeeDe, type ProfilCorpo
 import { clePublique } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement } from "../_shared/ia.ts";
 import { messageDEchecIA } from "../_shared/openrouter.ts";
+import { choixDesModeles } from "../_shared/modeles.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
 Deno.serve(async (requete) => {
@@ -59,7 +60,7 @@ Deno.serve(async (requete) => {
     const aujourdhui = journeeDe(new Date(), p.fuseau || "UTC");
     const caloriesGardeFou = besoinEnergetique(profilCorporel, poidsKg, aujourdhui);
 
-    const estimation = await iaDepuisEnvironnement().estimerObjectifs({
+    const estimation = await iaDepuisEnvironnement(await choixDesModeles(supabase, null)).estimerObjectifs({
       profil: profilCorporel,
       poidsKg,
       age: ageA(p.date_naissance, aujourdhui),

@@ -26,6 +26,7 @@ import {
 import { cleSecrete, clesSecretes } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement } from "../_shared/ia.ts";
 import { messageDEchecIA } from "../_shared/openrouter.ts";
+import { choixDesModeles } from "../_shared/modeles.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
 const COLONNES_NUTRIMENTS = NUTRIMENTS.join(", ");
@@ -108,7 +109,8 @@ export async function genererPourUtilisateur(
   };
   const interdites = recettesInterdites(historique, samedi);
 
-  const rendezVous = await iaDepuisEnvironnement().genererRendezVous({
+  // Le Modèle d'IA choisi par ce compte, aussi pour la génération planifiée (rôle de service, filtre explicite).
+  const rendezVous = await iaDepuisEnvironnement(await choixDesModeles(admin, userId)).genererRendezVous({
     samedi,
     periode: (verifier(totaux) as unknown as (ValeursNutritionnelles & { journee: string })[]).map(({ journee, ...t }) => ({
       journee,

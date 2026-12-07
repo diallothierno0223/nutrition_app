@@ -7,7 +7,7 @@ import { chargerObjectifEau, eauDuJour } from "@/donnees/hydratation";
 import { chargerObjectifs, totauxDeLaSemaine, totauxDesJournees, totauxDuJour } from "@/donnees/objectifs";
 import { chargerPlat, listerPlats, listerPlatsDeLaSemaine } from "@/donnees/plats";
 import { chargerProfil } from "@/donnees/profil";
-import { chargerReglagesDesNotifications } from "@/donnees/reglages";
+import { chargerChoixDesModeles, chargerReglagesDesNotifications } from "@/donnees/reglages";
 import { listerRegles } from "@/donnees/regles";
 import { fuseauDuTelephone, repasDeLaJournee } from "@/donnees/repas";
 import { chargerReglagesDuSamedi, chargerRendezVous, dernierRendezVous } from "@/donnees/samedi";
@@ -30,6 +30,7 @@ export async function prechargerLeCache(): Promise<void> {
     chargerProfil(),
     listerRegles(),
     chargerReglagesDesNotifications(),
+    chargerChoixDesModeles(),
     chargerReglagesDuSamedi(),
     ...journees.flatMap((j) => [repasDeLaJournee(j), eauDuJour(j), totauxDuJour(j)]),
     // Semaine et moyenne, avec les mêmes bornes que le Dashboard : leur dernière valeur reste affichable hors ligne.

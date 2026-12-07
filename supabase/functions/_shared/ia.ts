@@ -19,6 +19,8 @@ import {
   lireAnalyseRepas,
   lireEstimationObjectifs,
   lireRendezVous,
+  modelesAEssayer,
+  type TacheDIA,
   type ReglagesDuSamedi,
   type RendezVousGenere,
   type ValeursNutritionnelles,
@@ -104,16 +106,21 @@ export interface IA {
   genererRendezVous(demande: DemandeRendezVous): Promise<RendezVousGenere>;
 }
 
-export function iaDepuisEnvironnement(): IA {
+/**
+ * `choix` : les Modèles d'IA choisis par l'utilisateur dans ses Réglages (ticket 35), tels que lus en base ; un
+ * identifiant hors de la liste fermée du noyau est ignoré. Seul le mode `openrouter` en tient compte.
+ */
+export function iaDepuisEnvironnement(choix: ChoixBrutDesModeles = {}): IA {
   const mode = Deno.env.get("IA_MODE");
   if (mode === "factice") return iaFactice;
   if (mode === "openrouter") {
     const cle = Deno.env.get("OPENROUTER_API_KEY");
     if (!cle) throw new EchecIA("OPENROUTER_API_KEY manquante", "l'IA n'est pas configurée sur le serveur (clé OpenRouter manquante)");
-    return iaOpenRouter(cle, {
-      analyse: listeDeModeles(Deno.env.get("OPENROUTER_MODELES_ANALYSE"), MODELES_PAR_DEFAUT.analyse),
-      redaction: listeDeModeles(Deno.env.get("OPENROUTER_MODELES_REDACTION"), MODELES_PAR_DEFAUT.redaction),
-    });
+    const secrets = {
+      analyse: Deno.env.get("OPENROUTER_MODELES_ANALYSE"),
+      redaction: Deno.env.get("OPENROUTER_MODELES_REDACTION"),
+    };
+    return iaOpenRouter(cle, modelesParTache(secrets, choix));
   }
   if (mode === "gemini") {
     const cle = Deno.env.get("GEMINI_API_KEY");
@@ -418,6 +425,23 @@ export const MODELES_PAR_DEFAUT = {
 export function listeDeModeles(texte: string | undefined, parDefaut: string[]): string[] {
   const liste = (texte ?? "").split(",").map((m) => m.trim()).filter(Boolean);
   return liste.length > 0 ? liste : parDefaut;
+}
+
+/** Le choix de l'utilisateur pour chaque tâche, non vérifié (null ou absent : rien de choisi). */
+export type ChoixBrutDesModeles = Partial<Record<TacheDIA, string | null>>;
+
+/**
+ * La liste envoyée à OpenRouter pour chaque tâche : le Modèle d'IA choisi par l'utilisateur (s'il est dans la liste
+ * fermée), puis la liste du secret `OPENROUTER_MODELES_*` ou, à défaut, `MODELES_PAR_DEFAUT`, sans doublon.
+ */
+export function modelesParTache(
+  secrets: Partial<Record<TacheDIA, string | undefined>>,
+  choix: ChoixBrutDesModeles = {},
+): Record<TacheDIA, string[]> {
+  return {
+    analyse: modelesAEssayer(choix.analyse, listeDeModeles(secrets.analyse, MODELES_PAR_DEFAUT.analyse)),
+    redaction: modelesAEssayer(choix.redaction, listeDeModeles(secrets.redaction, MODELES_PAR_DEFAUT.redaction)),
+  };
 }
 
 /** Plafond de tokens de réponse (borne le coût d'un appel) et délai, par tâche. */

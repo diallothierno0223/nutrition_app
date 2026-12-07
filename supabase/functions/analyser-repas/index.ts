@@ -14,6 +14,7 @@ import {
 import { clePublique } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement, type PhotoDuRepas } from "../_shared/ia.ts";
 import { messageDEchecIA, raisonPourLUtilisateur } from "../_shared/openrouter.ts";
+import { choixDesModeles } from "../_shared/modeles.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
 const COLONNES_NUTRIMENTS = NUTRIMENTS.join(", ");
@@ -107,7 +108,7 @@ Deno.serve(async (requete) => {
 
   try {
     const actuels = await constituantsActuels(supabase, repas);
-    const analyse = await iaDepuisEnvironnement().analyserRepas({
+    const analyse = await iaDepuisEnvironnement(await choixDesModeles(supabase, null)).analyserRepas({
       description: repas.description,
       photo: await lirePhoto(supabase, repas.photo_chemin),
       precision: repas.precision,

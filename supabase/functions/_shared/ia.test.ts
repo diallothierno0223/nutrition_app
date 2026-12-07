@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { lireFichierDeConsignes, remplirDemande, type ObjectifsJournaliers } from "../../../noyau/index.ts";
+import { estUnModeleDIA, lireFichierDeConsignes, remplirDemande, type ObjectifsJournaliers } from "../../../noyau/index.ts";
 import { NOMS_DE_CONSIGNES, type NomDeConsignes } from "./consignes.ts";
 import {
   MODELES_PAR_DEFAUT,
@@ -12,6 +12,7 @@ import {
   iaFactice,
   lireAnalyseDeLIA,
   listeDeModeles,
+  modelesParTache,
   valeursAnalyse,
   valeursEstimation,
   valeursRendezVous,
@@ -196,6 +197,29 @@ describe("listes de modèles", () => {
     expect(listeDeModeles(" a/b , c/d ,", [])).toEqual(["a/b", "c/d"]);
     expect(listeDeModeles(undefined, MODELES_PAR_DEFAUT.analyse)).toEqual(MODELES_PAR_DEFAUT.analyse);
     expect(listeDeModeles("", MODELES_PAR_DEFAUT.redaction)).toEqual(MODELES_PAR_DEFAUT.redaction);
+  });
+
+  it("restent dans la liste fermée des Modèles d'IA", () => {
+    for (const id of [...MODELES_PAR_DEFAUT.analyse, ...MODELES_PAR_DEFAUT.redaction]) expect(estUnModeleDIA(id)).toBe(true);
+  });
+
+  // Ticket 35 : le choix de l'utilisateur d'abord, puis la liste par défaut (ou celle du secret) en secours.
+  it("mettent le Modèle d'IA choisi en tête de chaque tâche, sans doublon", () => {
+    const modeles = modelesParTache({}, { analyse: "google/gemini-4-hydrogen", redaction: "anthropic/claude-haiku-5.5" });
+    expect(modeles.analyse).toEqual(["google/gemini-4-hydrogen", ...MODELES_PAR_DEFAUT.analyse]);
+    expect(modeles.redaction).toEqual(["anthropic/claude-haiku-5.5", "openai/gpt-6.1-terra", "anthropic/claude-sonnet-5.5"]);
+  });
+
+  it("passent le choix de l'utilisateur avant la liste d'un secret", () => {
+    const modeles = modelesParTache({ analyse: "x/secours-1, x/secours-2" }, { analyse: "openai/gpt-6-luna" });
+    expect(modeles.analyse).toEqual(["openai/gpt-6-luna", "x/secours-1", "x/secours-2"]);
+    expect(modeles.redaction).toEqual(MODELES_PAR_DEFAUT.redaction);
+  });
+
+  it("ignorent un identifiant hors de la liste fermée", () => {
+    const modeles = modelesParTache({}, { analyse: "openai/gpt-6.2-astra", redaction: "n/importe-quoi" });
+    expect(modeles).toEqual({ analyse: MODELES_PAR_DEFAUT.analyse, redaction: MODELES_PAR_DEFAUT.redaction });
+    expect(modelesParTache({})).toEqual({ analyse: MODELES_PAR_DEFAUT.analyse, redaction: MODELES_PAR_DEFAUT.redaction });
   });
 });
 

@@ -16,3 +16,4 @@ export * from "./export.ts";
 export * from "./affichage.ts";
 export * from "./consignes.ts";
 export * from "./sources.ts";
+export * from "./modeles.ts";

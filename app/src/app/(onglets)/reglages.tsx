@@ -13,6 +13,7 @@ const SECTIONS: { titre: string; description: string; route: Href }[] = [
   { titre: "Notifications", description: "Heures des rappels, activation, test", route: "/reglages/notifications" },
   { titre: "Santé connectée", description: "Health Connect : pas du jour et poids", route: "/reglages/sante" },
   { titre: "Rendez-vous du samedi", description: "Nombre de Recettes, de portions et de petits-déjeuners", route: "/reglages/samedi" },
+  { titre: "Modèle d'IA", description: "Le modèle qui analyse les Repas, celui qui rédige, et leur prix", route: "/reglages/modele" },
   { titre: "Données", description: "Export de toutes tes données (ZIP de CSV)", route: "/reglages/donnees" },
 ];
 
