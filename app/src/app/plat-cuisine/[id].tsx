@@ -129,6 +129,9 @@ export default function DetailPlatCuisine() {
             ? "Marmite cuite non pesée : l'IA estime l'évaporation (confiance moyenne)."
             : `Marmite cuite : ${formaterNombre(plat.poids_cuit_g)} g.`}
         </ThemedText>
+        {plat.texte_dicte && (
+          <ThemedText type="detail">Ta description : « {plat.texte_dicte} »</ThemedText>
+        )}
       </Carte>
 
       <Carte titre="Gérer le plat cuisiné">

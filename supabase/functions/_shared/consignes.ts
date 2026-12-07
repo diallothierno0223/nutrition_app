@@ -2,7 +2,12 @@
 // texte envoyé au modèle. Les fichiers sont embarqués au déploiement (`static_files` dans `supabase/config.jsonc`).
 import { lireFichierDeConsignes, remplirDemande, type FichierDeConsignes } from "../../../noyau/index.ts";
 
-export const NOMS_DE_CONSIGNES = ["analyse-repas", "estimation-objectifs", "rendez-vous-du-samedi"] as const;
+export const NOMS_DE_CONSIGNES = [
+  "analyse-repas",
+  "estimation-objectifs",
+  "rendez-vous-du-samedi",
+  "lecture-plat-cuisine",
+] as const;
 export type NomDeConsignes = (typeof NOMS_DE_CONSIGNES)[number];
 
 const enCache = new Map<NomDeConsignes, Promise<FichierDeConsignes>>();

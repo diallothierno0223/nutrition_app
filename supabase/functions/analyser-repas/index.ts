@@ -50,14 +50,14 @@ async function constituantsActuels(supabase: SupabaseClient, repas: RepasAAnalys
 }
 
 /**
- * Le Plat cuisiné dont vient la part (ticket 36c), avec ses ingrédients ; null pour un Repas ordinaire, ou si le
- * Plat cuisiné a été supprimé entre-temps.
+ * Le Plat cuisiné dont vient la part (ticket 36c), avec ses ingrédients et son texte dicté (ticket 37) ; null pour un
+ * Repas ordinaire, ou si le Plat cuisiné a été supprimé entre-temps.
  */
 async function platCuisineDuRepas(supabase: SupabaseClient, platCuisineId: string | null): Promise<PlatCuisine | null> {
   if (!platCuisineId) return null;
   const { data, error } = await supabase
     .from("plats_cuisines")
-    .select("nom, cuisine_le, poids_cuit_g, ingredients:ingredients_de_plat_cuisine (nom, quantite)")
+    .select("nom, cuisine_le, poids_cuit_g, texte_dicte, ingredients:ingredients_de_plat_cuisine (nom, quantite)")
     .eq("id", platCuisineId)
     .order("position", { referencedTable: "ingredients_de_plat_cuisine" })
     .maybeSingle();

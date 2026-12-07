@@ -43,7 +43,7 @@ Un modèle réutilisable de Repas (par exemple un plat de batch cooking), avec s
 _À éviter_ : Recette (réservé aux suggestions du samedi), repas global, modèle
 
 **Plat cuisiné** :
-Ce que l'utilisateur a mis dans une marmite qu'il a cuisinée : nom, date de cuisson, ingrédients avec leurs quantités (grammes pesés surtout ; louches et cuillères converties par l'IA) et, s'il a pu la peser, le poids de la marmite cuite. Pas de nombre de parts. Une part se décrit depuis le Plat cuisiné (« 300 g de sauce », plus ce qui n'était pas dans la marmite) et l'IA la calcule d'après la marmite ; la première part analysée devient un Plat (« Mafé du 7/12 : ma part »). Il peut venir d'une Recette (« Je l'ai cuisinée »).
+Ce que l'utilisateur a mis dans une marmite qu'il a cuisinée : nom, date de cuisson, ingrédients avec leurs quantités (grammes pesés surtout ; louches et cuillères converties par l'IA) et, s'il a pu la peser, le poids de la marmite cuite. Pas de nombre de parts. Une part se décrit depuis le Plat cuisiné (« 300 g de sauce », plus ce qui n'était pas dans la marmite) et l'IA la calcule d'après la marmite ; la première part analysée devient un Plat (« Mafé du 7/12 : ma part »). Il peut venir d'une Recette (« Je l'ai cuisinée »). Il peut aussi se décrire en quelques phrases (« Décris ta marmite », dictées au micro du clavier) : l'IA lit ce texte et remplit le formulaire (nom, ingrédients avec leur quantité telle que dite, poids cuit), que l'utilisateur relit avant d'enregistrer ; le texte dicté est gardé avec le Plat cuisiné et donné à l'IA à l'analyse d'une part.
 _À éviter_ : Plat (le modèle réutilisable d'une part), Recette (la suggestion du samedi), marmite (seule), batch
 
 **Coefficient de portion** :

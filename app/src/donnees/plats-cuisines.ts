@@ -3,16 +3,26 @@
 // réseau devient un Repas en attente, analysé au retour du réseau.
 import { randomUUID } from "expo-crypto";
 
-import { descriptionDeLaPart, type IngredientDePlatCuisine, type PlatCuisine } from "@noyau";
+import {
+  descriptionDeLaPart,
+  lirePlatCuisineDicte,
+  type IngredientDePlatCuisine,
+  type PlatCuisine,
+  type PlatCuisineLu,
+} from "@noyau";
 
 import { saisirRepas } from "@/donnees/repas";
+import { EchecDeFonction, leverErreurDeFonction } from "@/lib/fonctions";
 import { supabase } from "@/lib/supabase";
+import { estErreurReseau } from "@/synchro/reseau";
 import { lectureEnCache } from "@/synchro/synchro";
 
 export type PlatCuisineResume = { id: string; nom: string; cuisine_le: string; poids_cuit_g: number | null };
 
 export type PlatCuisineDetaille = PlatCuisineResume & {
   ingredients: IngredientDePlatCuisine[];
+  /** « Décris ta marmite » (ticket 37) ; null s'il a été saisi ligne par ligne. */
+  texte_dicte: string | null;
   /** Le Plat « … : ma part », créé à la première part analysée ; null avant (ou s'il a été supprimé). */
   plat: { id: string; nom: string } | null;
 };
@@ -36,21 +46,22 @@ export async function listerPlatsCuisines(): Promise<PlatCuisineResume[]> {
 }
 
 export async function chargerPlatCuisine(id: string): Promise<PlatCuisineDetaille | null> {
-  return lectureEnCache(`plat-cuisine:${id}`, async () => {
+  const plat = await lectureEnCache(`plat-cuisine:${id}`, async () => {
     const { data, error } = await supabase
       .from("plats_cuisines")
-      .select(`${COLONNES}, ingredients:ingredients_de_plat_cuisine (nom, quantite), plats (id, nom)`)
+      .select(`${COLONNES}, texte_dicte, ingredients:ingredients_de_plat_cuisine (nom, quantite), plats (id, nom)`)
       .eq("id", id)
       .order("position", { referencedTable: "ingredients_de_plat_cuisine" })
       .maybeSingle();
     if (error) throw error;
     if (!data) return null;
-    const { plats, ...reste } = data as unknown as PlatCuisineResume & {
-      ingredients: IngredientDePlatCuisine[];
+    const { plats, ...reste } = data as unknown as Omit<PlatCuisineDetaille, "plat"> & {
       plats: { id: string; nom: string }[] | null;
     };
     return { ...reste, poids_cuit_g: enNombre(reste.poids_cuit_g), plat: plats?.[0] ?? null };
   });
+  // Une copie en cache d'avant le ticket 37 n'a pas de texte dicté.
+  return plat && { ...plat, texte_dicte: plat.texte_dicte ?? null };
 }
 
 /** « J'ai cuisiné » : crée le Plat cuisiné (sans `id`) ou le remplace ; renvoie son identifiant. */
@@ -61,9 +72,29 @@ export async function enregistrerPlatCuisine(plat: PlatCuisine, id: string = ran
     p_cuisine_le: plat.cuisine_le,
     p_poids_cuit_g: plat.poids_cuit_g,
     p_ingredients: plat.ingredients,
+    // Un texte vide efface celui déjà enregistré (null le garderait : c'est ce qu'envoie une app plus ancienne).
+    p_texte_dicte: plat.texte_dicte ?? "",
   });
   if (error) throw error;
   return id;
+}
+
+/**
+ * « Remplir avec l'IA » (ticket 37) : l'IA lit le texte dicté et rend nom, ingrédients et poids cuit, sans rien
+ * enregistrer. Demande le réseau ; l'erreur levée porte un message à afficher (aucun ingrédient reconnu…).
+ */
+export async function lirePlatCuisineParLIA(texte: string): Promise<PlatCuisineLu> {
+  try {
+    const { data, error } = await supabase.functions.invoke("lire-plat-cuisine", { body: { texte } });
+    if (error) await leverErreurDeFonction(error);
+    // Déjà validé par la fonction ; relu ici pour qu'une réponse inattendue ne remplisse pas le formulaire.
+    return lirePlatCuisineDicte(data);
+  } catch (e) {
+    if (estErreurReseau(e)) {
+      throw new EchecDeFonction("Pas de réseau : l'IA ne peut lire ta marmite qu'en ligne. Réessaie une fois connecté.");
+    }
+    throw e;
+  }
 }
 
 /** Supprime le Plat cuisiné ; ses parts déjà enregistrées et son Plat restent (ce sont des copies). */
