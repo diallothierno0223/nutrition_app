@@ -173,3 +173,7 @@ _À éviter_ : Brouillons, synchronisation (pour la file elle-même), mode avion
 **Consignes** :
 Le texte envoyé au modèle de langage pour une action (analyse d'un Repas, estimation des Objectifs, Rendez-vous du samedi) : un fichier par action dans `prompts/`, lisible et modifiable, avec les emplacements `{{…}}` que l'app remplit et la réponse attendue.
 _À éviter_ : Prompt (dans l'app et la documentation), instructions
+
+**Modèle d'IA** :
+Le modèle de langage qui répond à une tâche : l'analyse des Repas, ou la rédaction (estimation des Objectifs, Rendez-vous du samedi). L'utilisateur en choisit un par tâche dans les Réglages, parmi une liste fermée affichée du moins cher au plus cher avec un prix indicatif ; si le modèle choisi ne répond pas, les modèles de secours prennent le relais.
+_À éviter_ : IA (pour le modèle lui-même), moteur, LLM
