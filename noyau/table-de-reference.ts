@@ -3,6 +3,7 @@
 // sont générées par `scripts/extraire-table-de-reference.ts` ; sources, licence et limites : docs/table-de-reference.md.
 import type { Nutriment } from "./nutriments.ts";
 import { NUTRIMENTS } from "./nutriments.ts";
+import { formaterNombre } from "./affichage.ts";
 import { ALIMENTS_DE_REFERENCE } from "./table-de-reference-donnees.ts";
 
 /** Cru : pesé avant cuisson. Cuit : tel que servi. Tel quel : se mange sans cuisson propre (huile, lait, fruit…). */
@@ -96,4 +97,28 @@ export function valeursPour(code: string, grammes: number): ValeursDeReference |
       return [n, v === null ? null : v * facteur];
     }),
   ) as ValeursDeReference;
+}
+
+const LIBELLES_DE_LA_TABLE: [Nutriment, string][] = [
+  ["proteines", "protéines"],
+  ["glucides", "glucides"],
+  ["lipides", "lipides"],
+  ["ags", "AGS"],
+  ["fibres", "fibres"],
+  ["sel", "sel"],
+];
+
+/**
+ * La table en texte, une ligne par aliment, ajoutée à la consigne d'analyse des Repas (ticket 36b : écart moyen des
+ * calories de 13 à 5 % sur des plats cuisinés simulés, docs/banc-d-essai-modeles.md). Sans les sucres, que la table
+ * ne donne pas.
+ */
+export function tableDeReferenceEnTexte(): string {
+  const v = (x: number | null) => (x === null ? "?" : formaterNombre(x, 1));
+  const lignes = ALIMENTS_DE_REFERENCE.map(
+    (a) =>
+      `${a.nom} (${a.etat}) : ${formaterNombre(a.pour100g.calories ?? 0, 0)} kcal, ` +
+      LIBELLES_DE_LA_TABLE.map(([n, libelle]) => `${libelle} ${v(a.pour100g[n])}`).join(", "),
+  );
+  return [`Table de référence (table FAO/INFOODS de l'Afrique de l'Ouest 2019), pour 100 g de partie comestible, en grammes sauf les kcal :`, ...lignes].join("\n");
 }

@@ -21,6 +21,7 @@ import {
   lireEstimationObjectifs,
   lireRendezVous,
   modelesAEssayer,
+  tableDeReferenceEnTexte,
   type TacheDIA,
   type ReglagesDuSamedi,
   type RendezVousGenere,
@@ -419,7 +420,9 @@ export function lireAnalyseDeLIA(brut: unknown) {
 function iaAvec(appeler: AppelModele): IA {
   return {
     async analyserRepas(demande) {
-      const messages = await preparerMessages("analyse-repas", valeursAnalyse(demande));
+      const { consignes, demande: texte } = await preparerMessages("analyse-repas", valeursAnalyse(demande));
+      // La table de référence FAO à la fin des consignes (ticket 36b) : partie fixe, mise en cache par le fournisseur.
+      const messages = { consignes: `${consignes}\n\n${tableDeReferenceEnTexte()}`, demande: texte };
       const { json, sources } = await appeler("analyse", messages, "analyse_repas", SCHEMA_ANALYSE, {
         photo: demande.photo,
         rechercheWeb: demande.verificationSurLeWeb,

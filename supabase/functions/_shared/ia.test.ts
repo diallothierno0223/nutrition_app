@@ -240,6 +240,14 @@ describe("Indice de confiance (ticket 36a)", () => {
   });
 });
 
+describe("table FAO dans la consigne d'analyse (ticket 36b)", () => {
+  it("dit au modèle de partir des valeurs de la table de référence, jointe à la fin des consignes", () => {
+    const { consignes } = fichier("analyse-repas");
+    expect(consignes).toMatch(/table de référence/i);
+    expect(consignes).toMatch(/ramenées à la quantité/);
+  });
+});
+
 describe("listes de modèles", () => {
   it("lisent une liste séparée par des virgules, ou prennent la liste par défaut", () => {
     expect(listeDeModeles(" a/b , c/d ,", [])).toEqual(["a/b", "c/d"]);

@@ -5,6 +5,7 @@ import {
   alimentsDeReference,
   chercherAliments,
   normaliserNom,
+  tableDeReferenceEnTexte,
   valeursPour,
 } from "./index.ts";
 
@@ -141,5 +142,22 @@ describe("table de référence : calcul pour une quantité", () => {
     expect(valeursPour("99_999", 100)).toBeNull();
     expect(() => valeursPour("06_026", -1)).toThrow(RangeError);
     expect(() => valeursPour("06_026", Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("table de référence : texte pour la consigne d'analyse (ticket 36b)", () => {
+  const texte = tableDeReferenceEnTexte();
+  const lignes = texte.split("\n");
+
+  it("donne une ligne par aliment, avec la source FAO en tête", () => {
+    expect(lignes[0]).toMatch(/FAO\/INFOODS.*Afrique de l'Ouest.*2019/);
+    expect(lignes[0]).toMatch(/pour 100 g/);
+    expect(lignes.length).toBe(aliments.length + 1);
+  });
+
+  it("écrit les valeurs pour 100 g d'un aliment, arrondies au dixième, sans les sucres que la table ne donne pas", () => {
+    expect(texte).toContain("Huile de palme, rouge (tel quel) : 898 kcal, protéines 0, glucides 0, lipides 99,8, AGS 48,5, fibres 0, sel 0");
+    expect(lignes.find((l) => l.startsWith("Riz, blanc, poli, cru (cru) : 351 kcal, protéines 6,8, glucides 78,6"))).toBeDefined();
+    expect(texte).not.toMatch(/sucres/i);
   });
 });

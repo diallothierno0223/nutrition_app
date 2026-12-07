@@ -3,6 +3,8 @@
 // de l'Ouest (feuille « 09 Mixed dishes »), le poids de la marmite cuite (ingrédients × facteur de rendement) et une
 // part de 300 g. Vraie valeur : le plat de la table (feuille « 03 », pour 100 g) × 3.
 //
+// Lancé le 7/12/2026 AVANT le branchement de la table dans le code : depuis, la table est toujours ajoutée par
+// `_shared/ia.ts` (pas par preparerMessages) ; les variantes ci-dessous restent comparables.
 // Variantes de la consigne d'analyse (`prompts/analyse-repas.txt`) :
 //   sans-repere   la phrase sur l'huile des sauces ouest-africaines retirée ;
 //   repere        la consigne actuelle ;
