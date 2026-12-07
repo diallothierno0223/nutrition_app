@@ -14,6 +14,7 @@ import {
   plafondDeSucresLibres,
   uniteDuNutriment,
   IDEES_RAPIDES,
+  NIVEAUX_DE_CONFIANCE,
   ajouterLesSources,
   type SourceWeb,
   lireAnalyseRepas,
@@ -146,6 +147,7 @@ export const iaFactice: IA = {
           calories: 320, proteines: 12, glucides: 10, sucres: 4, sucres_libres: 1, lipides: 26, ags: 6.5, fibres: 3, sel: 1.8 },
       ],
       commentaire: `Analyse factice de « ${description} ».\nPoint fort : des glucides pour l'énergie.\nPoint faible : sauce riche en AGS.\nAmélioration : moins de pâte d'arachide.${recue}${precisee}${base}${restants}${regles}`,
+      confiance: confianceFactice(description, photo !== null, precision),
     });
     const sources = verificationSurLeWeb ? [{ titre: "Source factice", url: "https://exemple.org/mafe" }] : [];
     return { ...analyse, commentaire: ajouterLesSources(analyse.commentaire, sources) };
@@ -190,6 +192,23 @@ export const iaFactice: IA = {
     );
   },
 };
+
+/** « 200 g », « 1 c. à soupe », « 2 louches » : une quantité donnée par l'utilisateur. */
+const QUANTITE_DONNEE = /\d+\s*(?:(?:g|kg|ml|cl|l)(?![a-z])|c\.|cuill|louche|bol|verre)/i;
+
+/**
+ * L'Indice de confiance de l'IA factice, d'après la consigne : haute quand des quantités sont données (description ou
+ * précision), basse pour une photo sans note, moyenne sinon.
+ */
+function confianceFactice(description: string, avecPhoto: boolean, precision: string | null) {
+  if (QUANTITE_DONNEE.test(`${description} ${precision ?? ""}`)) {
+    return { niveau: "haute", raison: "Quantités données.", a_preciser: "" };
+  }
+  if (avecPhoto && !description.trim() && !precision) {
+    return { niveau: "basse", raison: "Photo seule, sans quantités.", a_preciser: "La quantité d'huile et le poids de la part." };
+  }
+  return { niveau: "moyenne", raison: "Quantités estimées.", a_preciser: "La quantité d'huile de la sauce." };
+}
 
 const RESERVE_FACTICE = [
   "Mafé de poisson",
@@ -242,8 +261,19 @@ export const SCHEMA_ANALYSE = {
   properties: {
     constituants: { type: "array", minItems: 1, items: SCHEMA_CONSTITUANT },
     commentaire: { type: "string" },
+    // Indice de confiance (ticket 36a). « à préciser » est un texte, vide quand la confiance est haute : le mode strict
+    // exige chaque propriété, et un type « texte ou null » n'est pas accepté par tous les fournisseurs.
+    confiance: {
+      type: "object",
+      properties: {
+        niveau: { type: "string", enum: [...NIVEAUX_DE_CONFIANCE] },
+        raison: { type: "string" },
+        a_preciser: { type: "string" },
+      },
+      required: ["niveau", "raison", "a_preciser"],
+    },
   },
-  required: ["constituants", "commentaire"],
+  required: ["constituants", "commentaire", "confiance"],
 };
 
 export const SCHEMA_ESTIMATION = {

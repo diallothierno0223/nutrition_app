@@ -27,7 +27,7 @@ import {
 } from "@/donnees/repas";
 import { rafraichirNotifications } from "@/notifications/programmation";
 import { surRejeu } from "@/synchro/synchro";
-import { libelleDHeure, libelleDuTypeDeRepas, totauxDuRepas, versHeure } from "@noyau";
+import { libelleDHeure, libelleDeConfiance, libelleDuTypeDeRepas, totauxDuRepas, versHeure } from "@noyau";
 
 export default function DetailRepas() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -173,6 +173,18 @@ export default function DetailRepas() {
       <Carte
         titre="Précision"
         detail="Relancer l'analyse remplace les Constituants (y compris tes corrections à la main) et le Commentaire.">
+        {/* Indice de confiance (ticket 36a) : ce qu'il faut préciser, juste au-dessus du champ de précision. */}
+        {repas.statut === "analyse" && repas.confiance && (
+          <>
+            <ThemedText type="smallBold">
+              {libelleDeConfiance(repas.confiance)}
+              {repas.confiance_raison ? ` : ${repas.confiance_raison}` : ""}
+            </ThemedText>
+            {repas.confiance_a_preciser && (
+              <ThemedText themeColor="textSecondary">À préciser : {repas.confiance_a_preciser}</ThemedText>
+            )}
+          </>
+        )}
         <Champ
           libelle="Ce qu'il faut savoir"
           multiline

@@ -30,6 +30,10 @@ _À éviter_ : Mesure (réservé à la Pesée), portion
 Un texte ajouté après coup à un Repas pour corriger son analyse (« j'ai ajouté une cuillère d'huile »). Elle est conservée et relue à chaque relance de l'analyse, qui régénère les Constituants et le Commentaire.
 _À éviter_ : Note (réservé à la photo), correction
 
+**Indice de confiance** :
+À quel point se fier aux chiffres d'un Repas analysé : haute (quantités données pour les aliments qui comptent, huile comprise), moyenne ou basse (photo seule sans quantités), avec une raison courte et, sous haute, ce qu'il faut préciser pour l'améliorer. Donné par l'IA à chaque analyse et réécrit à chaque relance ; l'huile et les matières grasses des sauces comptent en premier. Affiché sur la carte du Repas seulement s'il n'est pas haut. Un Repas en attente ou tiré d'un Plat n'en a pas.
+_À éviter_ : Fiabilité, précision (réservé à la Précision), score
+
 **Vérification sur le web** :
 Une relance de l'analyse d'un Repas, demandée par l'utilisateur, où l'IA s'aide d'une recherche web (produit de marque, plat peu connu). Les pages consultées s'ajoutent à la fin du Commentaire, sous « Sources ». Payante, elle est limitée à 10 par 24 heures et jamais automatique.
 _À éviter_ : Recherche, analyse web

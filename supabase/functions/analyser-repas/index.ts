@@ -1,4 +1,5 @@
-// Analyse un Repas par l'IA et enregistre directement ses Constituants et son Commentaire (ADR 0003).
+// Analyse un Repas par l'IA et enregistre directement ses Constituants, son Commentaire et son Indice de confiance
+// (ADR 0003, ticket 36a).
 // Entrée : POST { repas_id }. Toutes les lectures et écritures passent par la session de l'appelant (RLS).
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
@@ -122,6 +123,7 @@ Deno.serve(async (requete) => {
       p_repas_id: repas.id,
       p_constituants: analyse.constituants,
       p_commentaire: analyse.commentaire,
+      p_confiance: analyse.confiance,
     });
     if (error) throw new Error(error.message);
     return Response.json({ repas_id: repas.id, statut: "analyse" });

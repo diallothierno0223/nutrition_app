@@ -1,7 +1,7 @@
 // Accès aux Repas depuis l'app. L'analyse est faite et enregistrée côté serveur (ADR 0003).
 import { randomUUID } from "expo-crypto";
 
-import { NUTRIMENTS, journeeDe, typeDeRepas, type Constituant, type TypeDeRepas } from "@noyau";
+import { NUTRIMENTS, journeeDe, typeDeRepas, type Constituant, type NiveauDeConfiance, type TypeDeRepas } from "@noyau";
 
 import { conserverPhotoEnAttente, deposerPhoto, retirerPhoto, type PhotoChoisie } from "@/donnees/photos";
 import { messageDeLaFonction } from "@/lib/fonctions";
@@ -25,6 +25,14 @@ export type Repas = {
   erreur_analyse: string | null;
   /** La précision ajoutée après coup, relue à chaque relance de l'analyse. */
   precision: string | null;
+  /**
+   * Indice de confiance de la dernière analyse (ticket 36a) ; null pour un Repas en attente ou tiré d'un Plat. Absent
+   * d'une valeur mise en cache avant le ticket 36a.
+   */
+  confiance?: NiveauDeConfiance | null;
+  confiance_raison?: string | null;
+  /** Ce qu'il faut préciser pour améliorer l'Indice de confiance ; null sous haute. */
+  confiance_a_preciser?: string | null;
 };
 
 export type ConstituantEnregistre = Constituant & { id: string; position: number };
@@ -112,7 +120,8 @@ export async function analyserRepas(
 }
 
 const COLONNES_REPAS =
-  "id, mange_le, journee, type_repas, description, photo_chemin, precision, statut, commentaire, erreur_analyse";
+  "id, mange_le, journee, type_repas, description, photo_chemin, precision, statut, commentaire, erreur_analyse, " +
+  "confiance, confiance_raison, confiance_a_preciser";
 const CHAMPS_CONSTITUANT = ["nom", "quantite", "unite", "equivalent_cuisine", ...NUTRIMENTS] as const;
 const COLONNES_CONSTITUANT = ["id", "position", ...CHAMPS_CONSTITUANT].join(", ");
 
@@ -205,6 +214,9 @@ function versRepasDetaille(r: RepasEnFile): RepasDetaille {
     commentaire: null,
     erreur_analyse: null,
     precision: null,
+    confiance: null,
+    confiance_raison: null,
+    confiance_a_preciser: null,
     constituants: r.constituants.map((c, position) => ({ ...c, id: `${r.id}-${position}`, position })),
     enFile: true,
     photoLocale: r.photoLocale,
