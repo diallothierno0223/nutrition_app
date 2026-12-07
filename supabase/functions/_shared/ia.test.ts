@@ -9,6 +9,7 @@ import {
   SCHEMA_ANALYSE,
   SCHEMA_ESTIMATION,
   SCHEMA_RENDEZ_VOUS,
+  iaFactice,
   lireAnalyseDeLIA,
   listeDeModeles,
   valeursAnalyse,
@@ -99,6 +100,43 @@ describe("fichiers de prompts/", () => {
     const demande = remplirDemande(fichier("rendez-vous-du-samedi").demande, valeursRendezVous(RENDEZ_VOUS));
     expect(demande).toContain("3 Recettes « repas » couvrant 10 portions");
     expect(demande).toContain("Yassa de poulet");
+  });
+});
+
+describe("variété des Recettes et petits-déjeuners simples (ticket 34)", () => {
+  const consignes = () => fichier("rendez-vous-du-samedi").consignes;
+
+  it("demandent au moins les deux tiers de Recettes « repas » africaines, et laissent place à d'autres cuisines", () => {
+    expect(consignes()).toContain("au moins les deux tiers");
+    expect(consignes()).toMatch(/européenne.*méditerranéenne.*asiatique/);
+    expect(consignes()).toContain("toujours adaptées au cholestérol");
+  });
+
+  it("veulent des idées de petit-déjeuner rapide sans cuisson, assemblées en 5 minutes au plus", () => {
+    expect(consignes()).toContain("rien à cuire");
+    expect(consignes()).toContain("5 minutes au plus");
+    expect(consignes()).toContain("pas de bouillie");
+    expect(consignes()).toContain("yaourt nature");
+  });
+
+  it("laissent le Petit-déjeuner nomade être cuisiné à l'avance", () => {
+    expect(consignes()).toMatch(/Petit-déjeuner nomade[^\n]*peut être cuisinée à l'avance/);
+  });
+
+  it("donnent à éviter les Recettes des 3 dernières semaines, sauf celles à refaire", () => {
+    const demande = remplirDemande(
+      fichier("rendez-vous-du-samedi").demande,
+      valeursRendezVous({ ...RENDEZ_VOUS, aRefaire: ["Mafé de poisson"] }),
+    );
+    expect(demande).toContain("Recettes à éviter (proposées ces 3 dernières semaines) : Yassa de poulet.");
+    expect(demande).toContain("qui peuvent revenir : Mafé de poisson.");
+  });
+
+  it("l'IA factice ne propose aucune bouillie à cuire en petit-déjeuner rapide", async () => {
+    const { recettes } = await iaFactice.genererRendezVous(RENDEZ_VOUS);
+    const rapides = recettes.filter((r) => r.categorie === "petit_dejeuner_rapide").map((r) => r.nom);
+    expect(rapides.length).toBeGreaterThan(0);
+    expect(rapides.some((n) => /bouillie/i.test(n))).toBe(false);
   });
 });
 
