@@ -17,3 +17,9 @@
 
 - 7 décembre 2026 : `expo-updates` ~58.0.23 installé. `runtimeVersion` en politique `fingerprint` (plutôt qu'`appVersion` : la version de l'app reste `1.0.0` et rien ne force à l'augmenter quand le natif change ; l'empreinte change d'elle-même, au prix d'une build à chaque changement natif). Vérification au lancement `ON_LOAD` avec attente de 3 s (`fallbackToCacheTimeout: 3000`) pour appliquer la correction dès le redémarrage ; par défaut (0) elle ne s'appliquerait qu'au lancement suivant. Profil `preview` : `channel` et `environment` à `preview`. `tsc`, `expo export` Android et calcul de l'empreinte passent.
 - Sources (docs.expo.dev, consultées le 7 décembre 2026) : `eas-update/getting-started` (17 nov. 2026), `eas-update/runtime-versions` (2 nov.), `versions/latest/sdk/updates` (SDK 58), `eas/environment-variables/usage` (24 nov.), `eas/environment-variables/faq` (2 nov.), `eas/json` (3 nov.), `eas-update/rollbacks` (2 nov.), `eas-update/error-recovery` (30 nov.).
+
+## Premier envoi (7 décembre 2026)
+
+Variables EAS `preview` créées, build `6e66a4d5` (empreinte `27a0ec64…`), première mise à jour sans build `dc9e8bda`
+(ticket 36a) publiée sur le canal preview avec la même empreinte. Reste : confirmer sur le téléphone qu'elle arrive après
+fermeture et réouverture de l'app.

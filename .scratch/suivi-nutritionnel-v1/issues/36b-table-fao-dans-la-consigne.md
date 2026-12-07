@@ -17,11 +17,11 @@ justes.
       tout ; repère d'huile gardé ou retiré.
 - [x] Si retenue : la table (ou sa partie utile) passe dans la consigne d'analyse, via un emplacement documenté ;
       la source FAO reste citée.
-- [ ] Déploiement de `analyser-repas` (avec l'accord de l'utilisateur).
+- [x] Déploiement de `analyser-repas` (7 décembre 2026).
 
 ## Résultat du banc d'essai (7 décembre 2026)
 
 Rapport : `docs/banc-d-essai-modeles.md`, section « Table FAO dans la consigne ». Plats cuisinés simulés (ingrédients
 pesés, marmite cuite, part de 300 g) : calories 13 → 5 %, lipides 14 → 4 % d'écart moyen avec la table ; 16/16 à
 ±20 % en calories. Décision : table dans la consigne de chaque analyse, repère d'huile gardé, effort « low ».
-Branchée le 7 décembre 2026 : `tableDeReferenceEnTexte()` (noyau) ajoutée à la fin des consignes d'analyse par `_shared/ia.ts`, phrase dans `prompts/analyse-repas.txt`. Reste le déploiement.
+Branchée le 7 décembre 2026 : `tableDeReferenceEnTexte()` (noyau) ajoutée à la fin des consignes d'analyse par `_shared/ia.ts`, phrase dans `prompts/analyse-repas.txt`. Déployée le 7 décembre 2026 avec `analyser-repas`.
