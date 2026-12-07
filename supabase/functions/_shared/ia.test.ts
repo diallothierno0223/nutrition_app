@@ -8,13 +8,16 @@ import {
   MODELES_PAR_DEFAUT,
   SCHEMA_ANALYSE,
   SCHEMA_ESTIMATION,
+  SCHEMA_LECTURE_PLAT_CUISINE,
   SCHEMA_RENDEZ_VOUS,
   iaFactice,
   lireAnalyseDeLIA,
+  lireLectureDeLIA,
   listeDeModeles,
   modelesParTache,
   valeursAnalyse,
   valeursEstimation,
+  valeursLecturePlatCuisine,
   valeursRendezVous,
   type DemandeAnalyseRepas,
   type DemandeEstimationObjectifs,
@@ -74,6 +77,7 @@ describe("fichiers de prompts/", () => {
       "analyse-repas": valeursAnalyse(ANALYSE),
       "estimation-objectifs": valeursEstimation(ESTIMATION),
       "rendez-vous-du-samedi": valeursRendezVous(RENDEZ_VOUS),
+      "lecture-plat-cuisine": valeursLecturePlatCuisine({ texte: "Mafé avec 4 cuisses de poulet" }),
     };
     for (const nom of NOMS_DE_CONSIGNES) {
       const lu = fichier(nom);
@@ -250,6 +254,7 @@ describe("part d'un Plat cuisiné (ticket 36c)", () => {
       { nom: "Huile d'arachide", quantite: "3 louches" },
       { nom: "Poulet", quantite: "800 g" },
     ],
+    texte_dicte: null,
   };
   const PART: DemandeAnalyseRepas = { ...ANALYSE, description: "Mafé : 300 g de sauce", platCuisine: MAFE };
 
@@ -284,6 +289,92 @@ describe("part d'un Plat cuisiné (ticket 36c)", () => {
     expect(sansPoids.confiance).toMatchObject({ niveau: "moyenne" });
     expect(sansPoids.confiance.a_preciser).toMatch(/poids de la marmite cuite/);
     expect((await iaFactice.analyserRepas(PART)).commentaire).toContain("Plat cuisiné : Mafé");
+  });
+
+  it("transmet le texte dicté de la marmite (ticket 37), seulement s'il y en a un", () => {
+    expect(valeursAnalyse(PART).plat_cuisine).not.toContain("Description dictée");
+    const dicte = valeursAnalyse({ ...PART, platCuisine: { ...MAFE, texte_dicte: "Mafé avec 3 louches d'huile, bien réduit" } });
+    expect(dicte.plat_cuisine).toContain("Description dictée : « Mafé avec 3 louches d'huile, bien réduit »");
+  });
+
+  it("l'IA factice cite le texte dicté dans le Commentaire (pour les tests de bout en bout)", async () => {
+    const analyse = await iaFactice.analyserRepas({ ...PART, platCuisine: { ...MAFE, texte_dicte: "Mafé bien réduit" } });
+    expect(analyse.commentaire).toContain("Plat cuisiné : Mafé (dicté : « Mafé bien réduit »)");
+  });
+});
+
+describe("Plat cuisiné dicté (ticket 37)", () => {
+  const MARMITE = "J'ai fait un mafé avec 4 cuisses de poulet, 3 courgettes, 200 g de pâte d'arachide et 2 louches d'huile. La marmite cuite pèse 2,3 kg";
+
+  it("transmet le texte tel que dicté au modèle", () => {
+    const demande = remplirDemande(fichier("lecture-plat-cuisine").demande, valeursLecturePlatCuisine({ texte: MARMITE }));
+    expect(demande).toContain(MARMITE);
+    expect(demande).not.toContain("{{");
+  });
+
+  it("a sa consigne : lire sans convertir, quantités telles que dites, nom et poids cuit vides s'ils ne sont pas dits", () => {
+    const { action, consignes, reponseAttendue } = fichier("lecture-plat-cuisine");
+    expect(action).toMatch(/Plat cuisiné/);
+    expect(consignes).toMatch(/telle que dite/);
+    expect(consignes).toMatch(/ne convertis pas/i);
+    expect(consignes).toMatch(/poids_cuit_g.*0/);
+    expect(reponseAttendue).toContain("ingredients");
+  });
+
+  it("impose un schéma où chaque propriété est obligatoire, sans type « ou null » (mode strict)", () => {
+    expect(SCHEMA_LECTURE_PLAT_CUISINE.required).toEqual(["nom", "ingredients", "poids_cuit_g"]);
+    expect(SCHEMA_LECTURE_PLAT_CUISINE.properties.ingredients.items.required).toEqual(["nom", "quantite"]);
+    expect(JSON.stringify(SCHEMA_LECTURE_PLAT_CUISINE)).not.toContain("null");
+    expect(SCHEMA_LECTURE_PLAT_CUISINE.properties.poids_cuit_g.type).toBe("number");
+  });
+
+  it("l'IA factice découpe le texte sur les virgules et « et », lit le nom et le poids cuit", async () => {
+    expect(await iaFactice.lirePlatCuisine({ texte: MARMITE })).toEqual({
+      nom: "mafé",
+      ingredients: [
+        { nom: "poulet", quantite: "4 cuisses" },
+        { nom: "courgettes", quantite: "3" },
+        { nom: "pâte d'arachide", quantite: "200 g" },
+        { nom: "huile", quantite: "2 louches" },
+      ],
+      poids_cuit_g: 2300,
+    });
+  });
+
+  it("l'IA factice : sans nom ni poids dits, nom vide et poids inconnu ; sans quantité, quantité vide", async () => {
+    expect(await iaFactice.lirePlatCuisine({ texte: "1,5 kg de riz et du sel" })).toEqual({
+      nom: "",
+      ingredients: [
+        { nom: "riz", quantite: "1,5 kg" },
+        { nom: "du sel", quantite: "" },
+      ],
+      poids_cuit_g: null,
+    });
+  });
+
+  it("dit clairement que l'IA n'a reconnu aucun ingrédient", async () => {
+    const echec = await iaFactice.lirePlatCuisine({ texte: "La marmite pèse 2 kg." }).catch((e) => e);
+    expect(echec).toBeInstanceOf(EchecIA);
+    expect(raisonPourLUtilisateur(echec)).toMatch(/aucun ingrédient/);
+    expect(raisonPourLUtilisateur((() => {
+      try {
+        return lireLectureDeLIA({ nom: "", ingredients: [], poids_cuit_g: 0 });
+      } catch (e) {
+        return e;
+      }
+    })())).toMatch(/aucun ingrédient/);
+  });
+
+  it("une réponse mal formée a la raison habituelle d'une réponse inexploitable", () => {
+    const echec = (() => {
+      try {
+        lireLectureDeLIA({ nom: "Mafé", ingredients: "poulet", poids_cuit_g: 0 });
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(echec).toBeInstanceOf(EchecIA);
+    expect(raisonPourLUtilisateur(echec)).toMatch(/pas exploitable/);
   });
 });
 

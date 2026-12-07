@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  INGREDIENTS_LUS_MAX,
   JOURS_DES_PLATS_CUISINES_RECENTS,
+  TEXTE_DICTE_MAX,
   classerPlatsCuisines,
   descriptionDeLaPart,
+  formulaireDejaRempli,
   ingredientsDeLaRecette,
+  lirePlatCuisineDicte,
   lirePlatCuisineSaisi,
   plafonnerLaConfiance,
+  remplirAvecLaLecture,
   type IndiceDeConfiance,
 } from "./index.ts";
 
@@ -52,6 +57,7 @@ describe("lecture d'un Plat cuisiné saisi", () => {
     nom: "  Mafé  ",
     cuisineLe: "2026-12-07",
     poidsCuit: "",
+    texteDicte: "",
     ingredients: [
       { nom: "Huile de palme", quantite: "3 louches" },
       { nom: "", quantite: "" },
@@ -64,11 +70,24 @@ describe("lecture d'un Plat cuisiné saisi", () => {
       nom: "Mafé",
       cuisine_le: "2026-12-07",
       poids_cuit_g: null,
+      texte_dicte: null,
       ingredients: [
         { nom: "Huile de palme", quantite: "3 louches" },
         { nom: "Poulet", quantite: "800 g" },
       ],
     });
+  });
+
+  it("garde le texte dicté (« Décris ta marmite »), sans les espaces autour", () => {
+    expect(lirePlatCuisineSaisi({ ...saisie, texteDicte: "  Mafé avec 800 g de poulet\n " }).texte_dicte).toBe(
+      "Mafé avec 800 g de poulet",
+    );
+  });
+
+  it("refuse un texte dicté trop long", () => {
+    expect(() => lirePlatCuisineSaisi({ ...saisie, texteDicte: "a".repeat(TEXTE_DICTE_MAX + 1) })).toThrow(
+      `Ta description dépasse ${TEXTE_DICTE_MAX} caractères : raccourcis-la.`,
+    );
   });
 
   it("lit le poids de la marmite cuite en grammes, virgule acceptée", () => {
@@ -113,5 +132,91 @@ describe("Indice de confiance d'une part de Plat cuisiné", () => {
     expect(plafonnerLaConfiance(haute, null)).toEqual(haute);
     const basse: IndiceDeConfiance = { niveau: "basse", raison: "Part non pesée.", a_preciser: "Le poids de ta part." };
     expect(plafonnerLaConfiance(basse, { poids_cuit_g: null })).toEqual(basse);
+  });
+});
+
+describe("lecture d'un Plat cuisiné dicté (ticket 37)", () => {
+  const reponse = {
+    nom: " Mafé ",
+    ingredients: [
+      { nom: "Poulet", quantite: "4 cuisses" },
+      { nom: " Pâte\n d'arachide ", quantite: " 200   g " },
+    ],
+    poids_cuit_g: 2300,
+  };
+
+  it("garde le nom, les ingrédients (ramenés à une ligne) et le poids de la marmite cuite", () => {
+    expect(lirePlatCuisineDicte(reponse)).toEqual({
+      nom: "Mafé",
+      ingredients: [
+        { nom: "Poulet", quantite: "4 cuisses" },
+        { nom: "Pâte d'arachide", quantite: "200 g" },
+      ],
+      poids_cuit_g: 2300,
+    });
+  });
+
+  it("un poids cuit à 0 (non dit) devient inconnu ; un poids est arrondi au gramme", () => {
+    expect(lirePlatCuisineDicte({ ...reponse, poids_cuit_g: 0 }).poids_cuit_g).toBeNull();
+    expect(lirePlatCuisineDicte({ ...reponse, poids_cuit_g: 2300.4 }).poids_cuit_g).toBe(2300);
+  });
+
+  it("ignore les ingrédients sans nom ; une quantité non dite reste vide, à compléter dans le formulaire", () => {
+    const lu = lirePlatCuisineDicte({
+      ...reponse,
+      ingredients: [{ nom: " ", quantite: "2 louches" }, { nom: "Sel", quantite: "" }],
+    });
+    expect(lu.ingredients).toEqual([{ nom: "Sel", quantite: "" }]);
+  });
+
+  it("garde au plus 30 ingrédients", () => {
+    expect(INGREDIENTS_LUS_MAX).toBe(30);
+    const nombreux = Array.from({ length: 40 }, (_, i) => ({ nom: `Ingrédient ${i}`, quantite: "1 g" }));
+    expect(lirePlatCuisineDicte({ ...reponse, ingredients: nombreux }).ingredients).toHaveLength(30);
+  });
+
+  it("rend une liste vide quand aucun ingrédient n'est reconnu (l'appelant le dit à l'utilisateur)", () => {
+    expect(lirePlatCuisineDicte({ nom: "", ingredients: [], poids_cuit_g: 0 }).ingredients).toEqual([]);
+  });
+
+  it.each([
+    [null],
+    [{ ...reponse, nom: 3 }],
+    [{ ...reponse, ingredients: "poulet" }],
+    [{ ...reponse, ingredients: [{ nom: "Poulet" }] }],
+    [{ ...reponse, poids_cuit_g: -5 }],
+    [{ ...reponse, poids_cuit_g: "2 kg" }],
+  ])("refuse une réponse mal formée (%o)", (brut) => {
+    expect(() => lirePlatCuisineDicte(brut)).toThrow(/Lecture de l'IA invalide/);
+  });
+});
+
+describe("formulaire « J'ai cuisiné » rempli par l'IA (ticket 37)", () => {
+  const vide = { nom: "", poidsCuit: "", ingredients: [{ nom: "", quantite: "" }] };
+  const lu = { nom: "Mafé", ingredients: [{ nom: "Poulet", quantite: "4 cuisses" }], poids_cuit_g: 2300.5 };
+
+  it("un formulaire vide (ou une seule ligne vide) n'a rien à confirmer", () => {
+    expect(formulaireDejaRempli(vide)).toBe(false);
+    expect(formulaireDejaRempli({ ...vide, ingredients: [] })).toBe(false);
+  });
+
+  it("des lignes, un nom ou un poids déjà saisis demandent une confirmation avant d'être remplacés", () => {
+    expect(formulaireDejaRempli({ ...vide, nom: "Mafé" })).toBe(true);
+    expect(formulaireDejaRempli({ ...vide, poidsCuit: "2400" })).toBe(true);
+    expect(formulaireDejaRempli({ ...vide, ingredients: [{ nom: "", quantite: "3 louches" }] })).toBe(true);
+  });
+
+  it("remplace les ingrédients, le nom et le poids par ce que l'IA a lu", () => {
+    expect(remplirAvecLaLecture({ ...vide, nom: "Ancien", poidsCuit: "1000" }, lu)).toEqual({
+      nom: "Mafé",
+      poidsCuit: "2300,5",
+      ingredients: [{ nom: "Poulet", quantite: "4 cuisses" }],
+    });
+  });
+
+  it("garde le nom et le poids déjà saisis quand le texte ne les dit pas", () => {
+    expect(
+      remplirAvecLaLecture({ ...vide, nom: "Mafé de la Recette", poidsCuit: "2400" }, { ...lu, nom: "", poids_cuit_g: null }),
+    ).toEqual({ nom: "Mafé de la Recette", poidsCuit: "2400", ingredients: [{ nom: "Poulet", quantite: "4 cuisses" }] });
   });
 });

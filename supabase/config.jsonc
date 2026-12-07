@@ -480,6 +480,9 @@
       "verify_jwt": false,
       "static_files": ["../prompts/*.txt"]
     },
+    "lire-plat-cuisine": {
+      "static_files": ["../prompts/*.txt"]
+    },
     "sante": {
       "static_files": ["../prompts/*.txt"]
     }

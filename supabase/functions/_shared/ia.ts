@@ -19,6 +19,7 @@ import {
   type SourceWeb,
   lireAnalyseRepas,
   lireEstimationObjectifs,
+  lirePlatCuisineDicte,
   lireRendezVous,
   modelesAEssayer,
   tableDeReferenceEnTexte,
@@ -34,6 +35,7 @@ import {
   type RegleDuMedecin,
   type TypeDeRepas,
   type PlatCuisine,
+  type PlatCuisineLu,
 } from "../../../noyau/index.ts";
 import { preparerMessages } from "./consignes.ts";
 import { EchecIA, appelerOpenRouter, enBase64 } from "./openrouter.ts";
@@ -77,8 +79,13 @@ export function decrirePlatCuisine(plat: PlatCuisine | null): string {
     "Ingrédients mis dans la marmite :",
     ...plat.ingredients.map((i) => `- ${i.nom} : ${i.quantite}`),
     `Poids de la marmite cuite : ${poids}`,
+    // Le texte dicté (ticket 37) peut dire ce que les lignes ne disent pas : cuisson, sauce réduite, huile ajoutée.
+    ...(plat.texte_dicte ? [`Description dictée : « ${plat.texte_dicte} »`] : []),
   ].join("\n");
 }
+
+/** « Décris ta marmite » (ticket 37) : le texte libre (dicté au micro du clavier ou tapé) à lire. */
+export type DemandeLecturePlatCuisine = { texte: string };
 
 /** « À éviter : Huile de palme », une ligne par Règle active. */
 export function decrireRegles(regles: RegleDuMedecin[]): string {
@@ -126,6 +133,11 @@ export interface IA {
   estimerObjectifs(demande: DemandeEstimationObjectifs): Promise<EstimationObjectifs>;
   /** Le Rendez-vous du samedi, déjà validé par le noyau (nombres des Réglages, règle de variété). */
   genererRendezVous(demande: DemandeRendezVous): Promise<RendezVousGenere>;
+  /**
+   * Lit un Plat cuisiné décrit en une phrase (ticket 37) : nom, ingrédients avec leur quantité telle que dite, poids
+   * cuit. Ni conversion ni nutriments. Validé par le noyau ; aucun ingrédient reconnu est un échec à la raison claire.
+   */
+  lirePlatCuisine(demande: DemandeLecturePlatCuisine): Promise<PlatCuisineLu>;
 }
 
 /**
@@ -156,7 +168,8 @@ export const iaFactice: IA = {
   // Avec une vérification sur le web : une source fictive à la fin du Commentaire.
   async analyserRepas({ description, photo, precision, constituantsActuels, objectifsRestants, reglesDuMedecin, verificationSurLeWeb, platCuisine }) {
     const recue = photo ? `\nPhoto reçue (${photo.octets.length} octets).` : "";
-    const marmite = platCuisine ? `\nPlat cuisiné : ${platCuisine.nom}` : "";
+    const dicte = platCuisine?.texte_dicte ? ` (dicté : « ${platCuisine.texte_dicte} »)` : "";
+    const marmite = platCuisine ? `\nPlat cuisiné : ${platCuisine.nom}${dicte}` : "";
     const precisee = precision ? `\nPrécision : ${precision}` : "";
     const base = constituantsActuels.length > 0 ? `\nBase : ${constituantsActuels.map((c) => c.nom).join(", ")}` : "";
     const restants = objectifsRestants ? `\n${decrireObjectifsRestants(objectifsRestants)}` : "";
@@ -213,7 +226,43 @@ export const iaFactice: IA = {
       interdites,
     );
   },
+
+  async lirePlatCuisine({ texte }) {
+    return lireLectureDeLIA(lectureFactice(texte));
+  },
 };
+
+/** « … la marmite cuite pèse 2,3 kg » : le poids cuit dit dans une phrase. */
+const POIDS_CUIT_DIT = /(?:marmite|p[eè]se|poids)[^\d]*?(\d+(?:[.,]\d+)?)\s*(kg|g)(?![a-zà-ÿ])/i;
+/** « J'ai fait un mafé avec … » : le nom du plat, avant « avec ». */
+const NOM_DIT = /^\s*(?:j['’]ai\s+(?:fait|cuisiné|préparé)\s+)?(?:(?:un|une|des|du|le|la)\s+|l['’])?(.+?)\s+avec\s+(.*)$/is;
+/** « 4 cuisses de poulet », « 200 g de pâte d'arachide », « 3 courgettes » : quantité, unité éventuelle, nom. */
+const INGREDIENT_DIT =
+  /^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l|louches?|cuill[eè]res?(?: à (?:soupe|café))?|cuisses?|verres?|bols?|morceaux?|pincées?)?(?![a-zà-ÿ])\s*(?:(?:de|d['’])\s*)?(.*)$/i;
+
+/**
+ * La lecture de l'IA factice, déterministe : le poids cuit (phrase qui parle de la marmite ou de son poids, retirée),
+ * le nom avant « avec », puis un ingrédient par morceau séparé par une virgule (pas celle d'un nombre), « et » ou un
+ * point-virgule. Un morceau sans nombre devient un ingrédient sans quantité.
+ */
+function lectureFactice(texte: string): { nom: string; ingredients: { nom: string; quantite: string }[]; poids_cuit_g: number } {
+  let poids = 0;
+  const phrases = texte.split(/\.(?:\s+|$)|\n/).filter((phrase) => {
+    const dit = POIDS_CUIT_DIT.exec(phrase);
+    if (!dit) return true;
+    poids = Number(dit[1]!.replace(",", ".")) * (dit[2]!.toLowerCase() === "kg" ? 1000 : 1);
+    return false;
+  });
+  const reste = phrases.join(", ");
+  const avecNom = NOM_DIT.exec(reste);
+  const morceaux = (avecNom ? avecNom[2]! : reste).split(/,(?!\d)|\s+et\s+|;/).map((m) => m.trim()).filter(Boolean);
+  const ingredients = morceaux.map((morceau) => {
+    const dit = INGREDIENT_DIT.exec(morceau);
+    if (!dit) return { nom: morceau, quantite: "" };
+    return { nom: dit[3]!.trim(), quantite: dit[2] ? `${dit[1]} ${dit[2]}` : dit[1]! };
+  });
+  return { nom: avecNom ? avecNom[1]!.trim() : "", ingredients, poids_cuit_g: Math.round(poids) };
+}
 
 /** « 200 g », « 1 c. à soupe », « 2 louches » : une quantité donnée par l'utilisateur. */
 const QUANTITE_DONNEE = /\d+\s*(?:(?:g|kg|ml|cl|l)(?![a-z])|c\.|cuill|louche|bol|verre)/i;
@@ -348,7 +397,30 @@ export const SCHEMA_RENDEZ_VOUS = {
   required: ["bilan", "recettes"],
 };
 
+// Plat cuisiné dicté (ticket 37). En mode strict chaque propriété est obligatoire, et un type « ou null » n'est pas
+// accepté par tous les fournisseurs : un nom non dit est un texte vide, un poids cuit non dit vaut 0.
+export const SCHEMA_LECTURE_PLAT_CUISINE = {
+  type: "object",
+  properties: {
+    nom: { type: "string" },
+    ingredients: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { nom: { type: "string" }, quantite: { type: "string" } },
+        required: ["nom", "quantite"],
+      },
+    },
+    poids_cuit_g: { type: "number", minimum: 0 },
+  },
+  required: ["nom", "ingredients", "poids_cuit_g"],
+};
+
 // Les valeurs des emplacements {{…}} de chaque fichier de `prompts/` : le texte, lui, ne vit que dans ces fichiers.
+
+export function valeursLecturePlatCuisine({ texte }: DemandeLecturePlatCuisine): Record<string, string> {
+  return { texte: texte.trim() };
+}
 
 export function valeursAnalyse(demande: DemandeAnalyseRepas): Record<string, string> {
   const { description, photo, precision, constituantsActuels, typeDeRepas, objectifsRestants, reglesDuMedecin, verificationSurLeWeb, platCuisine } =
@@ -442,6 +514,21 @@ export function lireAnalyseDeLIA(brut: unknown) {
   return reponseLue(() => lireAnalyseRepas(brut));
 }
 
+/**
+ * Lit un Plat cuisiné dicté (ticket 37). Aucun ingrédient reconnu (texte vide de sens, autre sujet) a sa propre
+ * raison : l'utilisateur sait quoi redire.
+ */
+export function lireLectureDeLIA(brut: unknown): PlatCuisineLu {
+  const lu = reponseLue(() => lirePlatCuisineDicte(brut));
+  if (lu.ingredients.length === 0) {
+    throw new EchecIA(
+      "Aucun ingrédient reconnu.",
+      "l'IA n'a reconnu aucun ingrédient : dis ce que tu as mis dans la marmite, avec les quantités, puis relance",
+    );
+  }
+  return lu;
+}
+
 /** Les trois opérations, quel que soit le fournisseur : consignes de `prompts/`, puis lecture défensive du noyau. */
 function iaAvec(appeler: AppelModele): IA {
   return {
@@ -467,6 +554,12 @@ function iaAvec(appeler: AppelModele): IA {
       const messages = await preparerMessages("rendez-vous-du-samedi", valeursRendezVous(demande));
       const { json } = await appeler("redaction", messages, "rendez_vous", SCHEMA_RENDEZ_VOUS);
       return reponseLue(() => lireRendezVous(json, demande.reglages, demande.interdites));
+    },
+    // Même liste de modèles que l'analyse des Repas (avec le choix de l'utilisateur, ticket 35) : une lecture courte.
+    async lirePlatCuisine(demande) {
+      const messages = await preparerMessages("lecture-plat-cuisine", valeursLecturePlatCuisine(demande));
+      const { json } = await appeler("analyse", messages, "lecture_plat_cuisine", SCHEMA_LECTURE_PLAT_CUISINE);
+      return lireLectureDeLIA(json);
     },
   };
 }

@@ -1,0 +1,37 @@
+ACTION : Lecture d'un Plat cuisiné dicté
+QUAND : sur l'écran « J'ai cuisiné », quand l'utilisateur appuie sur « Remplir avec l'IA » après avoir décrit sa marmite
+        (dictée au micro du clavier ou texte tapé, ticket 37). La réponse remplit le formulaire, qu'il relit avant
+        d'enregistrer : rien n'est enregistré à cette étape.
+MODÈLES : liste « analyse » (secret OPENROUTER_MODELES_ANALYSE, avec le Modèle d'IA choisi dans les Réglages pour
+          l'analyse), essayés dans l'ordre.
+EMPLACEMENTS remplis par l'app :
+  {{texte}}                le texte libre de l'utilisateur (2000 caractères au plus)
+Pas de conversion ni de nutriments ici : louches et cuillères sont converties plus tard, à l'analyse d'une part
+(consigne analyse-repas, emplacement {{plat_cuisine}}, qui reçoit aussi ce texte).
+Modifier ce fichier change ce que reçoit le modèle au prochain déploiement des Edge Functions
+(npx supabase functions deploy). Ne pas renommer ni supprimer un emplacement sans adapter le code : les tests
+(npm test) le signalent, et l'appel au modèle échouerait.
+
+=== CONSIGNES ===
+Tu aides une personne qui note ce qu'elle a cuisiné dans une marmite (souvent de la cuisine africaine : mafé, yassa, sauce feuilles, thiéboudienne…). Elle a décrit sa marmite en quelques phrases, souvent dictées au micro : la ponctuation peut manquer, et des mots peuvent être mal transcrits.
+Lis ce texte et rends, sans rien inventer :
+- nom : le nom du plat s'il est dit (« un mafé » → « Mafé », majuscule au début) ; texte vide s'il n'est pas dit ;
+- ingredients : un élément par ingrédient mis dans la marmite, dans l'ordre du texte, avec :
+  - nom : l'ingrédient seul, court, sans la quantité (« Cuisses de poulet », « Pâte d'arachide », « Huile d'arachide ») ;
+  - quantite : la quantité telle que dite, nombre et unité ou ustensile (« 4 cuisses », « 200 g », « 2 louches », « 1,5 kg », « 3 c. à soupe ») ; écris les nombres en chiffres (« deux louches » → « 2 louches ») ; texte vide si aucune quantité n'est dite ;
+- poids_cuit_g : le poids de la marmite cuite, en grammes, s'il est dit (« la marmite cuite pèse 2,3 kg » → 2300) ; 0 s'il n'est pas dit. Ce n'est pas le poids d'un ingrédient ni celui de la marmite vide : si l'utilisateur donne le poids plein et le poids vide, fais la différence.
+Ne convertis pas les quantités (pas de louches en grammes) et ne calcule aucun nutriment : l'IA le fera plus tard, à l'analyse d'une part.
+L'eau de cuisson est un ingrédient si elle est dite avec sa quantité ; ne rajoute ni eau, ni sel, ni épices qui ne sont pas dits.
+Si le texte ne parle d'aucun ingrédient, rends une liste vide : l'app demandera à l'utilisateur de reformuler.
+Réponds uniquement avec le JSON demandé.
+
+=== DEMANDE ===
+Ma marmite, telle que je l'ai décrite :
+{{texte}}
+
+=== RÉPONSE ATTENDUE ===
+Un objet JSON (format imposé par le schéma du code, vérifié ensuite par le noyau métier) :
+- nom : le nom du plat, ou texte vide ;
+- ingredients : une liste d'objets { nom, quantite } (quantite : texte vide si non dite ; 30 ingrédients au plus sont
+  gardés) ;
+- poids_cuit_g : le poids de la marmite cuite en grammes, ou 0 s'il n'est pas dit.

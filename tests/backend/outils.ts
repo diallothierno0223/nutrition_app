@@ -23,6 +23,16 @@ export async function analyser(utilisateur: UtilisateurDeTest, repasId: string, 
   });
 }
 
+/** « Remplir avec l'IA » (ticket 37) : la lecture d'un Plat cuisiné dicté. Sans utilisateur, l'appel part sans session. */
+export async function lirePlatCuisine(utilisateur: UtilisateurDeTest | null, corps: unknown) {
+  const jeton = utilisateur ? (await utilisateur.client.auth.getSession()).data.session?.access_token : null;
+  return fetch(`${statutLocal().API_URL}/functions/v1/lire-plat-cuisine`, {
+    method: "POST",
+    headers: { ...(jeton && { Authorization: `Bearer ${jeton}` }), "Content-Type": "application/json" },
+    body: JSON.stringify(corps),
+  });
+}
+
 /** « Vérifier sur le web » (ticket 30) : la même analyse, avec une recherche web. */
 export function verifierSurLeWeb(utilisateur: UtilisateurDeTest, repasId: string) {
   return analyser(utilisateur, repasId, { verifierSurLeWeb: true });
