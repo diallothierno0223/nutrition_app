@@ -101,3 +101,8 @@ consigne. Décisions : ticket 36.
 
 Le test backend « analyser-repas estime la part d'après la marmite » ne passe qu'avec les Edge Functions servies
 depuis cette branche (le Supabase local servait le dossier principal pendant le développement) ; les autres passent.
+
+## Mise en ligne (7 décembre 2026)
+
+Migration `20261207170000_plats_cuisines` appliquée en ligne, `analyser-repas` déployée, app livrée par la mise à jour
+sans build `73a5e486` (canal preview). Reste : vérifier sur le téléphone.
