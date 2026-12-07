@@ -2,14 +2,29 @@
 // multipliés par le Coefficient de portion (noyau métier), dans un nouveau Repas déjà analysé : pas d'appel à l'IA.
 import { randomUUID } from "expo-crypto";
 
-import { NUTRIMENTS, appliquerCoefficient, journeeDe, typeDeRepas, type Constituant } from "@noyau";
+import {
+  NUTRIMENTS,
+  appliquerCoefficient,
+  journeeDe,
+  typeDeRepas,
+  type Constituant,
+  type NiveauDeConfiance,
+} from "@noyau";
 
 import { fuseauDuTelephone, type ConstituantEnregistre } from "@/donnees/repas";
 import { supabase } from "@/lib/supabase";
 import { envoyer, lectureEnCache } from "@/synchro/synchro";
 
 export type Plat = { id: string; nom: string };
-export type PlatDetaille = Plat & { constituants: ConstituantEnregistre[] };
+export type PlatDetaille = Plat & {
+  constituants: ConstituantEnregistre[];
+  /**
+   * L'Indice de confiance du Repas dont le Plat est issu (ticket 36c : part d'un Plat cuisiné), transmis aux Repas qui
+   * le réutilisent ; null pour les autres Plats, absent d'une valeur mise en cache avant le ticket 36c.
+   */
+  confiance?: NiveauDeConfiance | null;
+  confiance_raison?: string | null;
+};
 
 const CHAMPS_CONSTITUANT = ["nom", "quantite", "unite", "equivalent_cuisine", ...NUTRIMENTS] as const;
 const COLONNES_CONSTITUANT = ["id", "position", ...CHAMPS_CONSTITUANT].join(", ");
@@ -45,7 +60,7 @@ export async function chargerPlat(id: string): Promise<PlatDetaille | null> {
   return lectureEnCache(`plat:${id}`, async () => {
     const { data, error } = await supabase
       .from("plats")
-      .select(`id, nom, constituants:constituants_de_plat (${COLONNES_CONSTITUANT})`)
+      .select(`id, nom, confiance, confiance_raison, constituants:constituants_de_plat (${COLONNES_CONSTITUANT})`)
       .eq("id", id)
       .order("position", { referencedTable: "constituants_de_plat" })
       .maybeSingle();
@@ -113,6 +128,7 @@ export async function reutiliserPlat(
       typeRepas: typeDeRepas(maintenant, fuseau),
       constituants: appliquerCoefficient(plat.constituants.map(sansIdentifiant), coefficient),
       ...(precision.trim() ? { precision: precision.trim() } : {}),
+      ...(plat.confiance ? { confiance: { niveau: plat.confiance, raison: plat.confiance_raison ?? null } } : {}),
     },
     { attendre: true },
   );

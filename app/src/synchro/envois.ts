@@ -1,6 +1,6 @@
 // Les actions permises hors ligne (ADR 0002), telles qu'elles attendent dans la file d'envoi.
 // Chaque création porte un identifiant choisi par le téléphone : la rejouer ne crée jamais de doublon.
-import type { Constituant, TypeDeRepas } from "../../../noyau/index.ts";
+import type { Constituant, NiveauDeConfiance, TypeDeRepas } from "../../../noyau/index.ts";
 
 export type Envoi =
   | { type: "cocher_ingredient"; ingredientId: string; coche: boolean }
@@ -17,6 +17,8 @@ export type Envoi =
       constituants: Constituant[];
       /** Précision à appliquer après l'enregistrement : l'analyse est alors relancée sur ces Constituants. */
       precision?: string;
+      /** L'Indice de confiance du Plat (ticket 36c : Plat issu d'une part de Plat cuisiné) ; absent sinon. */
+      confiance?: ConfianceDuPlat;
     }
   | {
       /** Repas en attente (ticket 18) : saisi sans réseau, analysé au retour du réseau. */
@@ -28,7 +30,12 @@ export type Envoi =
       mangeLe: string;
       journee: string;
       typeRepas: TypeDeRepas;
+      /** La part d'un Plat cuisiné (ticket 36c) : l'analyse lit alors la marmite. Absent pour un Repas ordinaire. */
+      platCuisineId?: string;
     };
+
+/** L'Indice de confiance qu'un Plat transmet aux Repas qui le réutilisent. */
+export type ConfianceDuPlat = { niveau: NiveauDeConfiance; raison: string | null };
 
 export type TypeDEnvoi = Envoi["type"];
 

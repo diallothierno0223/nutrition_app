@@ -4,6 +4,9 @@ MODÈLES : liste « analyse » (secret OPENROUTER_MODELES_ANALYSE), essayés dan
 EMPLACEMENTS remplis par l'app :
   {{type_de_repas}}        Petit-déjeuner, Déjeuner, Collation ou Dîner
   {{repas}}                la description saisie, ou « Photo du repas jointe » suivie de la note
+  {{plat_cuisine}}         pour la part d'un Plat cuisiné (ticket 36c) : le nom, la date de cuisson, les ingrédients mis
+                           dans la marmite avec leurs quantités et le poids de la marmite cuite (ou « non pesé ») ;
+                           sinon « aucun »
   {{constituants_actuels}} lors d'une relance : les Constituants déjà enregistrés (JSON) ; sinon « aucun »
   {{precision}}            la précision ajoutée après coup ; sinon « aucune »
   {{objectifs_restants}}   ce qui reste dans chaque Objectif du jour avant ce repas, une ligne par nutriment
@@ -30,6 +33,7 @@ Sucres libres (définition de l'OMS) : la part des sucres ajoutée par quelqu'un
 Compte les huiles et matières grasses de cuisson comme des Constituants à part quand elles sont probables.
 Les sauces ouest-africaines (sauce feuilles, gombo, graine, arachide, mafé…) sont souvent très grasses : d'après la table FAO d'Afrique de l'Ouest, elles contiennent 10 à 25 g de lipides pour 100 g (sauce gombo vers 12 g, sauce feuilles de manioc à l'huile de palme rouge vers 24 g), soit 25 à 60 g pour une assiette de 250 g. Quand la quantité d'huile n'est pas précisée, estime-la dans cette fourchette plutôt qu'au plus bas ; si l'utilisateur la donne, suis la sienne.
 Une table de référence (valeurs FAO pour 100 g) est jointe à la fin de ces consignes : pour chaque aliment qui y figure, pars de ses valeurs ramenées à la quantité (cru ou cuit selon ce que l'utilisateur a pesé) ; pour les autres, tes connaissances. Sans sucres dans la table, estime-les toi-même.
+Quand un plat cuisiné est fourni, la part décrite vient de cette marmite. Convertis d'abord en grammes les ingrédients donnés en louches ou en cuillères, calcule les nutriments de la marmite entière, puis rapporte-les à la part : quantité de la part divisée par le poids de la marmite cuite. Sans poids de la marmite cuite, estime-le d'après les ingrédients crus et l'évaporation de l'eau pendant la cuisson. Donne un Constituant par ingrédient de la marmite, à sa quantité dans la part (l'huile comprise). Ce que l'utilisateur ajoute et qui n'était pas dans la marmite (riz cuit à part, pain, fruit) s'estime à part, comme d'habitude.
 Rédige un Commentaire du repas en français, 10 lignes au maximum : un point fort, un point faible, une amélioration possible, en pensant d'abord aux acides gras saturés et aux fibres. Côté sucre, seuls les sucres libres ont un plafond : ne reproche jamais les sucres d'un fruit entier ou du lait nature.
 Tiens compte de ce qui restait dans les Objectifs du jour avant ce repas (une valeur négative signifie que l'Objectif était déjà dépassé), et conseille la suite de la journée.
 Les Règles du médecin fournies priment sur tes repères généraux : signale explicitement tout aliment du repas qu'elles demandent d'éviter.
@@ -37,6 +41,7 @@ Donne un Indice de confiance : à quel point l'utilisateur peut se fier à tes c
 - haute : les quantités sont données (grammes, ou ustensiles comptés) pour les aliments qui pèsent dans le bilan, l'huile et les matières grasses comprises ;
 - moyenne : une partie des quantités est donnée ou se déduit bien, mais une quantité qui compte reste estimée ;
 - basse : photo seule sans quantités, ou description sans aucune quantité d'un plat en sauce.
+Pour la part d'un plat cuisiné : haute quand le poids de la marmite cuite est connu et la part pesée ; moyenne sans poids de la marmite cuite (l'évaporation est estimée) ou quand la part n'est pas pesée.
 L'huile et les matières grasses des sauces comptent en premier : ce sont elles qui font le plus varier les lipides et les AGS, et elles se voient mal sur une photo. Une sauce dont l'huile n'est pas donnée n'est jamais en confiance haute.
 La raison tient en une courte phrase (« photo seule, quantité d'huile inconnue ») ; quand le niveau n'est pas haute, dis en une phrase ce que l'utilisateur doit préciser pour l'améliorer, en commençant par ce qui compte le plus (« la quantité d'huile mise dans la sauce »).
 Quand une vérification sur le web est demandée, fais une recherche sur le produit de marque ou le plat le moins connu du repas, et préfère les valeurs nutritionnelles officielles trouvées (fabricant, Open Food Facts, table de composition) à tes estimations, ramenées à la quantité mangée. Ne recopie pas les liens dans le Commentaire : l'app ajoute les sources elle-même.
@@ -45,6 +50,7 @@ Réponds uniquement avec le JSON demandé.
 === DEMANDE ===
 Type de repas : {{type_de_repas}}
 {{repas}}
+Plat cuisiné dont vient la part : {{plat_cuisine}}
 Constituants actuels, à corriger selon la précision : {{constituants_actuels}}
 Précision de l'utilisateur (elle corrige la description) : {{precision}}
 Objectifs restants avant ce repas :

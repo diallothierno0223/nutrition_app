@@ -33,6 +33,7 @@ import {
   type ProfilCorporel,
   type RegleDuMedecin,
   type TypeDeRepas,
+  type PlatCuisine,
 } from "../../../noyau/index.ts";
 import { preparerMessages } from "./consignes.ts";
 import { EchecIA, appelerOpenRouter, enBase64 } from "./openrouter.ts";
@@ -58,7 +59,26 @@ export type DemandeAnalyseRepas = {
    * du Commentaire. Seulement à la demande de l'utilisateur, jamais pour une analyse automatique.
    */
   verificationSurLeWeb: boolean;
+  /**
+   * Le Plat cuisiné dont vient la part (ticket 36c) : l'IA estime la part d'après la composition de la marmite et son
+   * poids cuit. null pour un Repas ordinaire.
+   */
+  platCuisine: PlatCuisine | null;
 };
+
+/** La marmite telle que le modèle la reçoit : nom, date, ingrédients et poids cuit (ou « non pesé »). */
+export function decrirePlatCuisine(plat: PlatCuisine | null): string {
+  if (!plat) return "aucun";
+  const poids = plat.poids_cuit_g === null
+    ? "non pesé (estime l'évaporation)"
+    : `${plat.poids_cuit_g} g`;
+  return [
+    `${plat.nom}, cuisiné le ${plat.cuisine_le}`,
+    "Ingrédients mis dans la marmite :",
+    ...plat.ingredients.map((i) => `- ${i.nom} : ${i.quantite}`),
+    `Poids de la marmite cuite : ${poids}`,
+  ].join("\n");
+}
 
 /** « À éviter : Huile de palme », une ligne par Règle active. */
 export function decrireRegles(regles: RegleDuMedecin[]): string {
@@ -134,8 +154,9 @@ export function iaDepuisEnvironnement(choix: ChoixBrutDesModeles = {}): IA {
 
 export const iaFactice: IA = {
   // Avec une vérification sur le web : une source fictive à la fin du Commentaire.
-  async analyserRepas({ description, photo, precision, constituantsActuels, objectifsRestants, reglesDuMedecin, verificationSurLeWeb }) {
+  async analyserRepas({ description, photo, precision, constituantsActuels, objectifsRestants, reglesDuMedecin, verificationSurLeWeb, platCuisine }) {
     const recue = photo ? `\nPhoto reçue (${photo.octets.length} octets).` : "";
+    const marmite = platCuisine ? `\nPlat cuisiné : ${platCuisine.nom}` : "";
     const precisee = precision ? `\nPrécision : ${precision}` : "";
     const base = constituantsActuels.length > 0 ? `\nBase : ${constituantsActuels.map((c) => c.nom).join(", ")}` : "";
     const restants = objectifsRestants ? `\n${decrireObjectifsRestants(objectifsRestants)}` : "";
@@ -147,8 +168,8 @@ export const iaFactice: IA = {
         { nom: "Sauce arachide", quantite: 200, unite: "ml", equivalent_cuisine: "1 louche",
           calories: 320, proteines: 12, glucides: 10, sucres: 4, sucres_libres: 1, lipides: 26, ags: 6.5, fibres: 3, sel: 1.8 },
       ],
-      commentaire: `Analyse factice de « ${description} ».\nPoint fort : des glucides pour l'énergie.\nPoint faible : sauce riche en AGS.\nAmélioration : moins de pâte d'arachide.${recue}${precisee}${base}${restants}${regles}`,
-      confiance: confianceFactice(description, photo !== null, precision),
+      commentaire: `Analyse factice de « ${description} ».\nPoint fort : des glucides pour l'énergie.\nPoint faible : sauce riche en AGS.\nAmélioration : moins de pâte d'arachide.${recue}${marmite}${precisee}${base}${restants}${regles}`,
+      confiance: confianceFactice(description, photo !== null, precision, platCuisine),
     });
     const sources = verificationSurLeWeb ? [{ titre: "Source factice", url: "https://exemple.org/mafe" }] : [];
     return { ...analyse, commentaire: ajouterLesSources(analyse.commentaire, sources) };
@@ -199,9 +220,13 @@ const QUANTITE_DONNEE = /\d+\s*(?:(?:g|kg|ml|cl|l)(?![a-z])|c\.|cuill|louche|bol
 
 /**
  * L'Indice de confiance de l'IA factice, d'après la consigne : haute quand des quantités sont données (description ou
- * précision), basse pour une photo sans note, moyenne sinon.
+ * précision), basse pour une photo sans note, moyenne sinon. Pour une part de Plat cuisiné : moyenne sans le poids de
+ * la marmite cuite.
  */
-function confianceFactice(description: string, avecPhoto: boolean, precision: string | null) {
+function confianceFactice(description: string, avecPhoto: boolean, precision: string | null, platCuisine: PlatCuisine | null) {
+  if (platCuisine && platCuisine.poids_cuit_g === null) {
+    return { niveau: "moyenne", raison: "Évaporation estimée.", a_preciser: "Le poids de la marmite cuite." };
+  }
   if (QUANTITE_DONNEE.test(`${description} ${precision ?? ""}`)) {
     return { niveau: "haute", raison: "Quantités données.", a_preciser: "" };
   }
@@ -326,11 +351,12 @@ export const SCHEMA_RENDEZ_VOUS = {
 // Les valeurs des emplacements {{…}} de chaque fichier de `prompts/` : le texte, lui, ne vit que dans ces fichiers.
 
 export function valeursAnalyse(demande: DemandeAnalyseRepas): Record<string, string> {
-  const { description, photo, precision, constituantsActuels, typeDeRepas, objectifsRestants, reglesDuMedecin, verificationSurLeWeb } =
+  const { description, photo, precision, constituantsActuels, typeDeRepas, objectifsRestants, reglesDuMedecin, verificationSurLeWeb, platCuisine } =
     demande;
   return {
     type_de_repas: libelleDuTypeDeRepas(typeDeRepas),
     repas: photo ? `Photo du repas jointe. Note : ${description || "aucune"}` : `Description : ${description}`,
+    plat_cuisine: decrirePlatCuisine(platCuisine),
     constituants_actuels: constituantsActuels.length > 0 ? `\n${JSON.stringify(constituantsActuels)}` : "aucun",
     precision: precision || "aucune",
     objectifs_restants: decrireObjectifsRestants(objectifsRestants),

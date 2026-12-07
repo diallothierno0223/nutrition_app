@@ -11,6 +11,7 @@ import { CarteConstituant } from "@/components/carte-constituant";
 import { Champ } from "@/components/champ";
 import { Ecran } from "@/components/ecran";
 import { EnregistrerCommePlat } from "@/components/enregistrer-comme-plat";
+import { LigneDeListe } from "@/components/ligne-de-liste";
 import { MomentDuRepas } from "@/components/moment-du-repas";
 import { TexteAvecLiens } from "@/components/texte-avec-liens";
 import { ThemedText } from "@/components/themed-text";
@@ -131,6 +132,13 @@ export default function DetailRepas() {
       <Stack.Screen options={{ title: `${libelleDuTypeDeRepas(repas.type_repas)} · ${heure}` }} />
       {adressePhoto && <Image source={{ uri: adressePhoto }} style={styles.photo} contentFit="cover" />}
       {repas.description !== "" && <ThemedText>{repas.description}</ThemedText>}
+      {repas.plat_cuisine_id && (
+        <LigneDeListe
+          titre="Part d'un plat cuisiné"
+          detail="Voir ce qu'il y a dans la marmite"
+          onPress={() => router.push({ pathname: "/plat-cuisine/[id]", params: { id: repas.plat_cuisine_id ?? "" } })}
+        />
+      )}
 
       {repas.statut === "en_attente" ? (
         <Carte titre="Analyse en attente">

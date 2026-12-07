@@ -50,6 +50,7 @@ async function envoyerRepasEnAttente(envoi: Extract<Envoi, { type: "repas_en_att
         mange_le: envoi.mangeLe,
         journee: envoi.journee,
         type_repas: envoi.typeRepas,
+        ...(envoi.platCuisineId && { plat_cuisine_id: envoi.platCuisineId }),
       },
       { onConflict: "id", ignoreDuplicates: true },
     ),
@@ -106,6 +107,7 @@ export async function executerEnvoi(envoi: Envoi): Promise<void> {
           p_journee: envoi.journee,
           p_type_repas: envoi.typeRepas,
           p_constituants: envoi.constituants,
+          ...(envoi.confiance && { p_confiance: envoi.confiance }),
         }),
       );
       if (envoi.precision) {

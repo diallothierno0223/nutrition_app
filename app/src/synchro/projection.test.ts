@@ -18,7 +18,7 @@ const MAFE: Constituant = {
   calories: 450, proteines: 30, glucides: 15, sucres: 4, sucres_libres: 1, lipides: 30, ags: 8, fibres: 4, sel: 2,
 };
 
-const depuisPlat = (id: string, journee: string): Envoi => ({
+const depuisPlat = (id: string, journee: string): Extract<Envoi, { type: "repas_depuis_plat" }> => ({
   type: "repas_depuis_plat",
   id,
   description: "Mafé",
@@ -64,6 +64,15 @@ describe("Journal hors ligne", () => {
       ["r", "en_attente"],
     ]);
     expect(repas[0]?.constituants).toEqual([MAFE]);
+  });
+
+  it("montre l'Indice de confiance transmis par le Plat (ticket 36c) ; aucun pour un Repas en attente", () => {
+    const confiance = { niveau: "haute" as const, raison: "Marmite et part pesées." };
+    const repas = repasEnFileDuJour(
+      [{ ...depuisPlat("p", "2026-12-07"), confiance }, depuisPlat("q", "2026-12-07"), enAttente("r", "2026-12-07")],
+      "2026-12-07",
+    );
+    expect(repas.map((r) => r.confiance)).toEqual([confiance, null, null]);
   });
 });
 

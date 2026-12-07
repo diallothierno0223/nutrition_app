@@ -107,6 +107,7 @@ async function essayer(cle: string, modele: string, cas: Cas): Promise<Resultat>
     objectifsRestants: null,
     reglesDuMedecin: [],
     verificationSurLeWeb: false,
+    platCuisine: null,
   };
   const debut = Date.now();
   const base = { modele, cas: cas.id };

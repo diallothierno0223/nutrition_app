@@ -40,6 +40,8 @@ export const TABLES_EXPORTEES = [
   "hydratation",
   "plats",
   "constituants_de_plat",
+  "plats_cuisines",
+  "ingredients_de_plat_cuisine",
   "rendez_vous",
   "recettes",
   "ingredients_de_recette",

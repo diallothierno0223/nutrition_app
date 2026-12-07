@@ -18,3 +18,4 @@ export * from "./consignes.ts";
 export * from "./sources.ts";
 export * from "./modeles.ts";
 export * from "./table-de-reference.ts";
+export * from "./plats-cuisines.ts";

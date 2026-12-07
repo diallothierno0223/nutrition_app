@@ -33,6 +33,8 @@ export type Repas = {
   confiance_raison?: string | null;
   /** Ce qu'il faut préciser pour améliorer l'Indice de confiance ; null sous haute. */
   confiance_a_preciser?: string | null;
+  /** Le Plat cuisiné dont ce Repas est une part (ticket 36c) ; null sinon, absent d'une valeur mise en cache avant. */
+  plat_cuisine_id?: string | null;
 };
 
 export type ConstituantEnregistre = Constituant & { id: string; position: number };
@@ -54,12 +56,13 @@ export function fuseauDuTelephone(): string {
  * Crée le Repas (description, ou photo avec une note) puis demande son analyse.
  * Renvoie son identifiant, même si l'analyse échoue (avec alors le message d'échec à afficher). Sans réseau,
  * le Repas devient un Repas en attente (ticket 18), photo comprise : il est envoyé et analysé automatiquement au
- * retour du réseau.
+ * retour du réseau. Avec `platCuisineId` (ticket 36c), le Repas est une part de ce Plat cuisiné : l'analyse lit la
+ * marmite.
  */
 export async function saisirRepas(
   description: string,
   photo: PhotoChoisie | null = null,
-  maintenant = new Date(),
+  { maintenant = new Date(), platCuisineId }: { maintenant?: Date; platCuisineId?: string } = {},
 ): Promise<{ id: string; erreurDAnalyse: string | null }> {
   const fuseau = fuseauDuTelephone();
   const id = randomUUID();
@@ -67,6 +70,7 @@ export async function saisirRepas(
     mangeLe: maintenant.toISOString(),
     journee: journeeDe(maintenant, fuseau),
     typeRepas: typeDeRepas(maintenant, fuseau),
+    ...(platCuisineId && { platCuisineId }),
   };
   let photoChemin: string | null = null;
   try {
@@ -78,6 +82,7 @@ export async function saisirRepas(
       mange_le: moment.mangeLe,
       journee: moment.journee,
       type_repas: moment.typeRepas,
+      ...(platCuisineId && { plat_cuisine_id: platCuisineId }),
     });
     if (error) throw error;
   } catch (erreur) {
@@ -121,7 +126,7 @@ export async function analyserRepas(
 
 const COLONNES_REPAS =
   "id, mange_le, journee, type_repas, description, photo_chemin, precision, statut, commentaire, erreur_analyse, " +
-  "confiance, confiance_raison, confiance_a_preciser";
+  "confiance, confiance_raison, confiance_a_preciser, plat_cuisine_id";
 const CHAMPS_CONSTITUANT = ["nom", "quantite", "unite", "equivalent_cuisine", ...NUTRIMENTS] as const;
 const COLONNES_CONSTITUANT = ["id", "position", ...CHAMPS_CONSTITUANT].join(", ");
 
@@ -214,9 +219,10 @@ function versRepasDetaille(r: RepasEnFile): RepasDetaille {
     commentaire: null,
     erreur_analyse: null,
     precision: null,
-    confiance: null,
-    confiance_raison: null,
+    confiance: r.confiance?.niveau ?? null,
+    confiance_raison: r.confiance?.raison ?? null,
     confiance_a_preciser: null,
+    plat_cuisine_id: null,
     constituants: r.constituants.map((c, position) => ({ ...c, id: `${r.id}-${position}`, position })),
     enFile: true,
     photoLocale: r.photoLocale,

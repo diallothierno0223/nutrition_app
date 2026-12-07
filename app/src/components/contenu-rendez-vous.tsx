@@ -1,5 +1,7 @@
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 
+import { Bouton } from "@/components/bouton";
 import { Carte } from "@/components/carte";
 import { CarteRecette } from "@/components/carte-recette";
 import { EnregistrerCommePlat } from "@/components/enregistrer-comme-plat";
@@ -29,11 +31,26 @@ export function ContenuRendezVous({ rendezVous, sousLeBilan }: { rendezVous: Ren
                 key={recette.id}
                 recette={recette}
                 actions={
-                  <EnregistrerCommePlat
-                    nomPropose={recette.nom}
-                    constituants={platDUnePortion(recette)}
-                    libelle="Enregistrer comme Plat permanent"
-                  />
+                  <>
+                    {/* Ticket 36c : les petits-déjeuners rapides ne se cuisinent pas. */}
+                    {recette.categorie !== "petit_dejeuner_rapide" && (
+                      <Bouton
+                        libelle="Je l'ai cuisinée"
+                        variante="secondaire"
+                        onPress={() =>
+                          router.push({
+                            pathname: "/plat-cuisine/saisie",
+                            params: { rendezVous: rendezVous.id, recette: recette.id },
+                          })
+                        }
+                      />
+                    )}
+                    <EnregistrerCommePlat
+                      nomPropose={recette.nom}
+                      constituants={platDUnePortion(recette)}
+                      libelle="Enregistrer comme Plat permanent"
+                    />
+                  </>
                 }
               />
             ))}

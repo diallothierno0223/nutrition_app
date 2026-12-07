@@ -23,7 +23,7 @@ import {
 } from "@/donnees/plats";
 import { useEnvoi } from "@/hooks/use-envoi";
 import { rafraichirNotifications } from "@/notifications/programmation";
-import { appliquerCoefficient, totauxDuRepas } from "@noyau";
+import { appliquerCoefficient, libelleDeConfiance, totauxDuRepas } from "@noyau";
 
 const COEFFICIENTS = ["0.5", "1", "1.5", "2"] as const;
 type CoefficientPropose = (typeof COEFFICIENTS)[number];
@@ -95,6 +95,13 @@ export default function DetailPlat() {
           onChange={setCoefficient}
         />
         <ValeursNutritionnelles valeurs={portion} />
+        {/* Ticket 36c : l'Indice de confiance de la part dont ce Plat est issu, repris par les Repas enregistrés. */}
+        {plat.confiance && (
+          <ThemedText type="detail">
+            {libelleDeConfiance(plat.confiance)}
+            {plat.confiance_raison ? ` : ${plat.confiance_raison}` : ""}
+          </ThemedText>
+        )}
         <Champ
           libelle="Précision (facultative)"
           multiline

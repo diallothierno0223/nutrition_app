@@ -8,7 +8,7 @@ import {
   type TypeDeRepas,
   type ValeursNutritionnelles,
 } from "../../../noyau/index.ts";
-import type { Envoi } from "./envois.ts";
+import type { ConfianceDuPlat, Envoi } from "./envois.ts";
 
 type EnvoiDe<T extends Envoi["type"]> = Extract<Envoi, { type: T }>;
 const deType =
@@ -46,6 +46,8 @@ export type RepasEnFile = {
   statut: "analyse" | "en_attente";
   constituants: Constituant[];
   photoLocale: string | null;
+  /** L'Indice de confiance transmis par le Plat (ticket 36c) ; null sinon. */
+  confiance: ConfianceDuPlat | null;
 };
 
 /** Tous les Repas encore en file, du plus ancien au plus récent. */
@@ -63,6 +65,7 @@ export function repasEnFile(envois: readonly Envoi[]): RepasEnFile[] {
           statut: e.type === "repas_depuis_plat" ? "analyse" : "en_attente",
           constituants: e.type === "repas_depuis_plat" ? e.constituants : [],
           photoLocale: e.type === "repas_en_attente" ? e.photoLocale : null,
+          confiance: (e.type === "repas_depuis_plat" && e.confiance) || null,
         },
       ];
     })
