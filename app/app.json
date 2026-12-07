@@ -7,6 +7,14 @@
     "icon": "./assets/images/icon.png",
     "scheme": "suivinutrition",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ebd0a679-a6f0-4c10-8b64-fbbaa8dfe6b8",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 3000
+    },
     "ios": {
       "icon": "./assets/expo.icon"
     },

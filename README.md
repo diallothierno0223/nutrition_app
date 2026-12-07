@@ -111,3 +111,41 @@ Le profil `preview` d'`app/eas.json` embarque l'URL du projet en ligne et sa cl�
 ```powershell
 cd app; npx eas-cli build --profile preview --platform android
 ```
+
+### Mises à jour sans build
+
+L'APK `preview` embarque `expo-updates` : une modification du code JavaScript ou des écrans se publie en une minute, sans refaire de build ni réinstaller l'APK. Réglages (`app/app.json`) :
+
+- `updates.url` : serveur EAS Update du projet ; `app/eas.json` rattache le profil `preview` au canal `preview`.
+- `runtimeVersion` en politique `fingerprint` : la version d'exécution est une empreinte de tout ce qui touche au natif (modules natifs et leurs versions, plugins, permissions, icônes…). Une mise à jour n'est livrée qu'aux builds de même empreinte : impossible d'envoyer du JavaScript à une APK qui n'a pas le natif correspondant. Empreinte locale : `cd app; npx expo-updates runtimeversion:resolve --platform android`.
+- Au lancement, l'app vérifie s'il existe une mise à jour (`checkAutomatically: ON_LOAD`) et l'attend jusqu'à 3 secondes (`fallbackToCacheTimeout: 3000`) : la correction s'applique dès ce redémarrage. Au-delà (réseau lent, mode avion), l'app démarre sur la version déjà installée et la mise à jour téléchargée s'appliquera au lancement suivant.
+
+**Variables `EXPO_PUBLIC_*` (point critique).** Elles sont recopiées dans le code au moment de la compilation du JavaScript, donc aussi à chaque `eas update`. Or le champ `env` d'`eas.json` ne vaut que pour les builds ; depuis le SDK 55, `eas update` exige `--environment` et n'utilise que les variables de cet environnement sur les serveurs Expo (ni `env` d'`eas.json`, ni les fichiers `.env`). Sans elles, l'app mise à jour s'arrêterait au démarrage faute d'adresse Supabase. Avant la première mise à jour, créer donc une fois les deux variables dans l'environnement `preview` du projet Expo (en texte clair : valeurs publiques, les mêmes que dans `eas.json`) :
+
+```powershell
+cd app
+npx eas-cli env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value <URL du projet> --visibility plaintext
+npx eas-cli env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <clé sb_publishable_…> --visibility plaintext
+npx eas-cli env:list --environment preview
+```
+
+Le profil `preview` lit aussi cet environnement (`"environment": "preview"`), en plus de son `env` ; une fois les variables créées, le bloc `env` peut être retiré pour n'avoir qu'une seule source.
+
+**Publier** (depuis `app/`, avec une APK `preview` contenant `expo-updates` déjà installée) :
+
+```powershell
+cd app; npx eas-cli update --channel preview --environment preview --message "Correction de l'écran Journal"
+```
+
+La commande affiche la version d'exécution de la mise à jour : elle doit être celle de l'APK installée (visible sur expo.dev, page de la build).
+
+**Une build reste nécessaire** quand l'empreinte change : nouveau module natif ou mise à niveau d'un paquet natif (`npx expo install …`, montée de SDK), changement de configuration native dans `app.json` (plugins, permissions, icône, splash, nom du paquet), modification d'`eas.json` qui touche la build. `eas update` publie quand même, mais la mise à jour n'arrive pas sur l'APK actuelle : refaire `npx eas-cli build --profile preview --platform android`.
+
+**Vérifier sur le téléphone** : fermer complètement l'app (la retirer des applications récentes), la rouvrir ; la modification apparaît. Si le réseau était lent, fermer et rouvrir une seconde fois. Sur expo.dev, la page de la mise à jour indique combien d'appareils l'ont installée.
+
+**Revenir en arrière** :
+
+- `npx eas-cli update:rollback` (assistant interactif) : republie la mise à jour précédente, ou revient à la version embarquée dans l'APK.
+- Ou corriger le code (par exemple `git revert`) et republier avec `eas update`.
+
+Filet de sécurité limité : si une nouvelle mise à jour plante avant l'affichage du premier écran, `expo-updates` revient de lui-même à la dernière version qui a fonctionné ; un plantage plus tardif n'est pas rattrapé.
