@@ -18,6 +18,10 @@ _À éviter_ : Légende, commentaire (réservé au Commentaire du repas)
 Un aliment d'un Repas, avec sa quantité estimée et ses valeurs nutritionnelles. Les totaux d'un Repas sont la somme de ses Constituants.
 _À éviter_ : Ingrédient, aliment, composant
 
+**Table de référence** :
+Les valeurs officielles pour 100 g (table FAO/INFOODS de l'Afrique de l'Ouest 2019) d'environ 150 aliments courants, chacun avec son code FAO et son état (cru, cuit, tel quel), versionnées dans le noyau métier. Sucres et sucres libres n'y figurent pas. Voir `docs/table-de-reference.md`.
+_À éviter_ : base, référentiel, CIQUAL (une autre table)
+
 **Équivalent en cuisine** :
 La quantité d'un Constituant exprimée avec un ustensile (« 1 louche », « 2 c. à soupe »). Corriger la quantité ou le nombre d'ustensiles recalcule les nutriments en proportion, sans nouvelle analyse.
 _À éviter_ : Mesure (réservé à la Pesée), portion
