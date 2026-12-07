@@ -28,6 +28,7 @@ import { synchroniserSante } from "@/sante/health-connect";
 import { surRejeu } from "@/synchro/synchro";
 import {
   formaterQuantite,
+  indiceSurLaCarte,
   journeeDe,
   journeesDeLaSemaine,
   libelleDHeure,
@@ -128,7 +129,12 @@ export default function Dashboard() {
               key={repas.id}
               surtitre={`${libelleDuTypeDeRepas(repas.type_repas)} · ${heureDuRepas(repas.mange_le)}`}
               titre={repas.description || "Repas en photo"}
-              detail={repas.enFile && repas.statut === "analyse" ? "Envoi en attente" : undefined}
+              detail={
+                repas.enFile && repas.statut === "analyse"
+                  ? "Envoi en attente"
+                  : // Indice de confiance, discret : rien quand il est haut (ticket 36a).
+                    (indiceSurLaCarte(repas.confiance) ?? undefined)
+              }
               valeur={
                 repas.statut === "analyse"
                   ? formaterQuantite("calories", totauxDuRepas(repas.constituants).calories)

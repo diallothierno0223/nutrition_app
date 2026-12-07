@@ -4,11 +4,38 @@ import type { Constituant } from "./repas.ts";
 
 export const LIGNES_MAX_DU_COMMENTAIRE = 10;
 
-/** Ce que l'IA renvoie pour un Repas : ses Constituants et le Commentaire du repas. */
+export const NIVEAUX_DE_CONFIANCE = ["haute", "moyenne", "basse"] as const;
+export type NiveauDeConfiance = (typeof NIVEAUX_DE_CONFIANCE)[number];
+
+/**
+ * L'Indice de confiance d'une analyse (ticket 36a) : à quel point se fier à ses chiffres, pourquoi, et ce qu'il faut
+ * préciser pour l'améliorer (null quand la confiance est haute).
+ */
+export type IndiceDeConfiance = {
+  niveau: NiveauDeConfiance;
+  raison: string;
+  a_preciser: string | null;
+};
+
+/** Ce que l'IA renvoie pour un Repas : ses Constituants, le Commentaire du repas et l'Indice de confiance. */
 export type AnalyseRepas = {
   constituants: Constituant[];
   commentaire: string;
+  confiance: IndiceDeConfiance;
 };
+
+/** « Confiance basse » : le niveau tel qu'affiché dans la fiche du Repas. */
+export function libelleDeConfiance(niveau: NiveauDeConfiance): string {
+  return `Confiance ${niveau}`;
+}
+
+/**
+ * Ce que la carte d'un Repas affiche de son Indice de confiance : rien quand il est haut (ou absent : Repas en
+ * attente, ou tiré d'un Plat), un petit libellé sinon.
+ */
+export function indiceSurLaCarte(niveau: NiveauDeConfiance | null | undefined): string | null {
+  return niveau && niveau !== "haute" ? libelleDeConfiance(niveau) : null;
+}
 
 class AnalyseInvalide extends Error {
   constructor(detail: string) {
@@ -54,6 +81,30 @@ export function lireConstituant(brut: unknown): Constituant {
   return constituant;
 }
 
+/** Une phrase : la première ligne, sans blancs autour. */
+function premiereLigne(v: string): string {
+  return v.trim().split("\n")[0]?.trim() ?? "";
+}
+
+/**
+ * Lit l'Indice de confiance. Un niveau inconnu refuse l'analyse, comme une unité inconnue : le schéma imposé au
+ * modèle le rend presque impossible, et un repli silencieux sur « basse » masquerait une réponse mal formée. Les
+ * textes, eux, sont ramenés à une ligne (comme le Commentaire ramené à 10 lignes) ; rien à préciser sous haute.
+ */
+function lireConfiance(brut: unknown): IndiceDeConfiance {
+  if (!estObjet(brut)) throw new AnalyseInvalide("« confiance » doit être un objet");
+  const niveau = brut.niveau;
+  if (!NIVEAUX_DE_CONFIANCE.includes(niveau as NiveauDeConfiance)) {
+    throw new AnalyseInvalide("« niveau » de confiance doit valoir haute, moyenne ou basse");
+  }
+  const aPreciser = brut.a_preciser === null || brut.a_preciser === undefined ? "" : premiereLigne(texte(brut, "a_preciser"));
+  return {
+    niveau: niveau as NiveauDeConfiance,
+    raison: premiereLigne(texte(brut, "raison")),
+    a_preciser: niveau === "haute" || aPreciser === "" ? null : aPreciser,
+  };
+}
+
 /** Valide la réponse brute de l'IA et la ramène à une AnalyseRepas ; lève une erreur si elle est inutilisable. */
 export function lireAnalyseRepas(brut: unknown): AnalyseRepas {
   if (!estObjet(brut)) throw new AnalyseInvalide("la réponse doit être un objet");
@@ -67,5 +118,5 @@ export function lireAnalyseRepas(brut: unknown): AnalyseRepas {
     .slice(0, LIGNES_MAX_DU_COMMENTAIRE)
     .join("\n");
 
-  return { constituants: constituants.map(lireConstituant), commentaire };
+  return { constituants: constituants.map(lireConstituant), commentaire, confiance: lireConfiance(brut.confiance) };
 }

@@ -31,6 +31,12 @@ Les sauces ouest-africaines (sauce feuilles, gombo, graine, arachide, mafé…) 
 Rédige un Commentaire du repas en français, 10 lignes au maximum : un point fort, un point faible, une amélioration possible, en pensant d'abord aux acides gras saturés et aux fibres. Côté sucre, seuls les sucres libres ont un plafond : ne reproche jamais les sucres d'un fruit entier ou du lait nature.
 Tiens compte de ce qui restait dans les Objectifs du jour avant ce repas (une valeur négative signifie que l'Objectif était déjà dépassé), et conseille la suite de la journée.
 Les Règles du médecin fournies priment sur tes repères généraux : signale explicitement tout aliment du repas qu'elles demandent d'éviter.
+Donne un Indice de confiance : à quel point l'utilisateur peut se fier à tes chiffres.
+- haute : les quantités sont données (grammes, ou ustensiles comptés) pour les aliments qui pèsent dans le bilan, l'huile et les matières grasses comprises ;
+- moyenne : une partie des quantités est donnée ou se déduit bien, mais une quantité qui compte reste estimée ;
+- basse : photo seule sans quantités, ou description sans aucune quantité d'un plat en sauce.
+L'huile et les matières grasses des sauces comptent en premier : ce sont elles qui font le plus varier les lipides et les AGS, et elles se voient mal sur une photo. Une sauce dont l'huile n'est pas donnée n'est jamais en confiance haute.
+La raison tient en une courte phrase (« photo seule, quantité d'huile inconnue ») ; quand le niveau n'est pas haute, dis en une phrase ce que l'utilisateur doit préciser pour l'améliorer, en commençant par ce qui compte le plus (« la quantité d'huile mise dans la sauce »).
 Quand une vérification sur le web est demandée, fais une recherche sur le produit de marque ou le plat le moins connu du repas, et préfère les valeurs nutritionnelles officielles trouvées (fabricant, Open Food Facts, table de composition) à tes estimations, ramenées à la quantité mangée. Ne recopie pas les liens dans le Commentaire : l'app ajoute les sources elle-même.
 Réponds uniquement avec le JSON demandé.
 
@@ -51,4 +57,6 @@ Un objet JSON (format imposé par le schéma du code, vérifié ensuite par le n
   nom, quantite (≥ 0), unite (« g » ou « ml »), equivalent_cuisine,
   calories (kcal), proteines, glucides, sucres, sucres_libres, lipides, ags, fibres, sel (en g, ≥ 0, pour la quantité
   donnée ; sucres_libres ≤ sucres, sinon le noyau les ramène aux sucres totaux) ;
-- commentaire : le Commentaire du repas, en français, 10 lignes au maximum.
+- commentaire : le Commentaire du repas, en français, 10 lignes au maximum ;
+- confiance : l'Indice de confiance, avec niveau (« haute », « moyenne » ou « basse »), raison (une phrase) et
+  a_preciser (une phrase ; texte vide quand le niveau est haute).

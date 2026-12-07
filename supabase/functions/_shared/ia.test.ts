@@ -190,6 +190,54 @@ describe("lecture de l'analyse", () => {
     expect(echec).toBeInstanceOf(EchecIA);
     expect(raisonPourLUtilisateur(echec)).toMatch(/aucun aliment/);
   });
+
+  it("refuse un niveau de confiance inconnu, avec la raison habituelle d'une réponse inexploitable", () => {
+    const riz = {
+      nom: "Riz", quantite: 150, unite: "g", equivalent_cuisine: "1 bol",
+      calories: 195, proteines: 4, glucides: 42, sucres: 0, sucres_libres: 0, lipides: 0.5, ags: 0.1, fibres: 0.6, sel: 0,
+    };
+    const echec = (() => {
+      try {
+        lireAnalyseDeLIA({ constituants: [riz], commentaire: "", confiance: { niveau: "certaine", raison: "", a_preciser: "" } });
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(echec).toBeInstanceOf(EchecIA);
+    expect(raisonPourLUtilisateur(echec)).toMatch(/pas exploitable/);
+  });
+});
+
+describe("Indice de confiance (ticket 36a)", () => {
+  it("est demandé à l'IA avec chaque analyse : niveau imposé, raison, et ce qu'il faut préciser", () => {
+    expect(SCHEMA_ANALYSE.required).toContain("confiance");
+    const confiance = SCHEMA_ANALYSE.properties.confiance;
+    expect(confiance.properties.niveau.enum).toEqual(["haute", "moyenne", "basse"]);
+    expect(confiance.required).toEqual(["niveau", "raison", "a_preciser"]);
+    // En mode strict, chaque propriété est obligatoire : « à préciser » est un texte, vide quand la confiance est haute.
+    expect(confiance.properties.a_preciser.type).toBe("string");
+  });
+
+  it("a sa consigne : haute avec les quantités, basse pour une photo seule, l'huile des sauces d'abord", () => {
+    const { consignes, reponseAttendue: reponse } = fichier("analyse-repas");
+    expect(consignes).toMatch(/Indice de confiance/);
+    expect(consignes).toMatch(/haute.*quantités/);
+    expect(consignes).toMatch(/basse.*photo seule/);
+    expect(consignes).toMatch(/huile/);
+    expect(reponse).toContain("confiance");
+  });
+
+  it("l'IA factice en rend un : haute avec des quantités, basse pour une photo sans note, moyenne sinon", async () => {
+    expect((await iaFactice.analyserRepas(ANALYSE)).confiance).toMatchObject({ niveau: "moyenne" });
+    expect((await iaFactice.analyserRepas(ANALYSE)).confiance.a_preciser).toBeTruthy();
+
+    const pesee = await iaFactice.analyserRepas({ ...ANALYSE, precision: "200 g de riz, 1 c. à soupe d'huile" });
+    expect(pesee.confiance).toMatchObject({ niveau: "haute", a_preciser: null });
+
+    const photo = { typeMime: "image/jpeg", octets: new Uint8Array(3) };
+    const photoSeule = await iaFactice.analyserRepas({ ...ANALYSE, description: "", photo });
+    expect(photoSeule.confiance.niveau).toBe("basse");
+  });
 });
 
 describe("listes de modèles", () => {
