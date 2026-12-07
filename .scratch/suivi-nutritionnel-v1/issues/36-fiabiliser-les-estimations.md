@@ -37,7 +37,7 @@ nutritionnelle) en est probablement une pièce.
 - [x] Mesurer l'effet du repère sur l'huile (sauce de feuilles de manioc, sauce gombo, mafé).
 - [x] Plus de plats (au moins 8 à 10), surtout ouest-africains et riches en huile de palme, pour des écarts
       significatifs.
-- [x] ~~Mixes : un modèle qui reconnaît les aliments sur la photo, un autre (ou la table) qui calcule ; deux modèles
+- [x] Abandonné au grill du 7 décembre 2026 (aucune preuve, coût double). Mixes : un modèle qui reconnaît les aliments sur la photo, un autre (ou la table) qui calcule ; deux modèles
       dont on compare ou moyenne les réponses.
 
 ## Pistes produit (à trancher après la recherche)
