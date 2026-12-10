@@ -139,7 +139,8 @@ export function lirePlatCuisineDicte(brut: unknown): PlatCuisineLu {
     })
     .filter((i) => i.nom)
     .slice(0, INGREDIENTS_LUS_MAX);
-  const poids = reponse.poids_cuit_g;
+  // null : déjà lu (la fonction rend null pour « non dit », et l'app relit sa réponse).
+  const poids = reponse.poids_cuit_g === null ? 0 : reponse.poids_cuit_g;
   if (typeof poids !== "number" || !Number.isFinite(poids) || poids < 0) {
     throw new LectureInvalide("« poids_cuit_g » doit être un nombre de grammes positif ou nul");
   }

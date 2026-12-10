@@ -110,7 +110,7 @@ export default function SaisiePlatCuisine() {
       setIngredients(rempli.ingredients);
       signalerInfo("Formulaire rempli : relis, corrige si besoin, puis enregistre.");
     } catch (e) {
-      signalerErreur(messageDEchec(e, "La lecture de ta marmite a échoué. Vérifie ta connexion et réessaie."));
+      signalerErreur(messageDEchec(e, "La lecture de ta marmite a échoué. Réessaie, ou remplis les ingrédients à la main."));
     } finally {
       setLecture(false);
     }

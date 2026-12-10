@@ -161,6 +161,11 @@ describe("lecture d'un Plat cuisiné dicté (ticket 37)", () => {
     expect(lirePlatCuisineDicte({ ...reponse, poids_cuit_g: 2300.4 }).poids_cuit_g).toBe(2300);
   });
 
+  it("relit sa propre sortie : l'app relit ce que la fonction a déjà lu, poids cuit inconnu compris", () => {
+    const parLaFonction = lirePlatCuisineDicte({ ...reponse, poids_cuit_g: 0 });
+    expect(lirePlatCuisineDicte(parLaFonction)).toEqual(parLaFonction);
+  });
+
   it("ignore les ingrédients sans nom ; une quantité non dite reste vide, à compléter dans le formulaire", () => {
     const lu = lirePlatCuisineDicte({
       ...reponse,
