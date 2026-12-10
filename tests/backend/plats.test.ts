@@ -119,7 +119,7 @@ describe("Plats réutilisables", () => {
     const repasId = await reutiliser(moi.client, "2026-10-03");
     await moi.client.from("repas").update({ precision: "j'ai ajouté une cuillère d'huile" }).eq("id", repasId);
 
-    expect((await analyser(moi, repasId)).status).toBe(200);
+    expect((await analyser(moi, repasId)).status).toBe(202);
     const { data: repas } = await moi.client.from("repas").select("commentaire").eq("id", repasId).single();
     expect(repas?.commentaire).toContain("Base : Mafé de poulet, Riz blanc cuit");
   });

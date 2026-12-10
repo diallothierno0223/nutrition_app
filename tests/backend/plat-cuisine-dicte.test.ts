@@ -91,7 +91,7 @@ describe("Plat cuisiné dicté", () => {
       .select("id")
       .single();
     if (error) throw error;
-    expect((await analyser(moi, repas.id)).status).toBe(200);
+    expect((await analyser(moi, repas.id)).status).toBe(202);
     const { data } = await moi.client.from("repas").select("commentaire").eq("id", repas.id).single();
     expect(data?.commentaire).toContain("Plat cuisiné : Mafé (dicté : « Mafé bien réduit »)");
   });

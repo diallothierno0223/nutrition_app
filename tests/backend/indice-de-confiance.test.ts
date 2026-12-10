@@ -88,13 +88,13 @@ describe("Indice de confiance", () => {
 
   it("vient de l'analyse par l'IA, et suit la précision à la relance", async () => {
     const repasId = await creerRepas(moi.client, "Mafé au poulet avec du riz");
-    expect((await analyser(moi, repasId)).status).toBe(200);
+    expect((await analyser(moi, repasId)).status).toBe(202);
     const estimee = await confianceDe(moi.client, repasId);
     expect(estimee.confiance).toBe("moyenne");
     expect(estimee.confiance_a_preciser).toBeTruthy();
 
     await moi.client.from("repas").update({ precision: "200 g de riz, 1 c. à soupe d'huile" }).eq("id", repasId);
-    expect((await analyser(moi, repasId)).status).toBe(200);
+    expect((await analyser(moi, repasId)).status).toBe(202);
     expect(await confianceDe(moi.client, repasId)).toMatchObject({ confiance: "haute", confiance_a_preciser: null });
   });
 });

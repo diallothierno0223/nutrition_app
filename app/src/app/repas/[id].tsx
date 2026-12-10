@@ -21,6 +21,7 @@ import { adresseDePhoto } from "@/donnees/photos";
 import {
   chargerRepas,
   corrigerConstituant,
+  etatDeLAnalyseDuRepas,
   relancerAvecPrecision,
   supprimerConstituant,
   supprimerRepas,
@@ -29,6 +30,9 @@ import {
 import { rafraichirNotifications } from "@/notifications/programmation";
 import { surRejeu } from "@/synchro/synchro";
 import { libelleDHeure, libelleDeConfiance, libelleDuTypeDeRepas, totauxDuRepas, versHeure } from "@noyau";
+
+/** Rechargement de la fiche tant que l'analyse est en cours sur le serveur. */
+const SUIVI_DE_L_ANALYSE_MS = 3_000;
 
 export default function DetailRepas() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,6 +64,23 @@ export default function DetailRepas() {
   // Un Repas encore en file (hors ligne) devient le vrai Repas du serveur dès que la file est envoyée.
   useEffect(() => surRejeu(charger), [charger]);
 
+  // Analyse en cours sur le serveur : la fiche se recharge seule jusqu'à son résultat (ou son échec).
+  const enCours = !!repas && !repas.enFile && etatDeLAnalyseDuRepas(repas).etat === "en_cours";
+  useEffect(() => {
+    if (!enCours) return;
+    // Sans bulle d'erreur : une lecture ratée (réseau) est simplement refaite au tour suivant.
+    const suivre = () =>
+      chargerRepas(id).then(
+        (lu) => {
+          setRepas(lu);
+          rafraichirNotifications();
+        },
+        () => undefined,
+      );
+    const minuterie = setInterval(suivre, SUIVI_DE_L_ANALYSE_MS);
+    return () => clearInterval(minuterie);
+  }, [enCours, id]);
+
   // La précision déjà enregistrée sert de point de départ ; on la reprend quand le Repas change.
   const precisionEnregistree = repas?.precision ?? "";
   useEffect(() => setPrecision(precisionEnregistree), [precisionEnregistree]);
@@ -73,9 +94,9 @@ export default function DetailRepas() {
   async function relancer(verifierSurLeWeb: boolean) {
     setRelance(verifierSurLeWeb ? "web" : "analyse");
     try {
-      const { reussie, horsLigne, erreur } = await relancerAvecPrecision(id, precision, { verifierSurLeWeb });
+      const { reussie, enCours, horsLigne, erreur } = await relancerAvecPrecision(id, precision, { verifierSurLeWeb });
       if (horsLigne) signalerErreur("Pas de réseau : relance l'analyse une fois connecté.");
-      else if (!reussie) signalerErreur(erreur ?? "L'analyse a échoué, réessaie plus tard.");
+      else if (!reussie && !enCours) signalerErreur(erreur ?? "L'analyse a échoué, réessaie plus tard.");
       await charger();
     } catch {
       signalerErreur("Relance impossible. Vérifie ta connexion.");
@@ -109,6 +130,7 @@ export default function DetailRepas() {
   }
 
   const heure = libelleDHeure(versHeure(new Date(repas.mange_le)));
+  const etat = etatDeLAnalyseDuRepas(repas);
 
   // Encore dans la file d'envoi (hors ligne) : rien n'est modifiable avant qu'il soit parti.
   if (repas.enFile) {
@@ -140,13 +162,29 @@ export default function DetailRepas() {
         />
       )}
 
-      {repas.statut === "en_attente" ? (
-        <Carte titre="Analyse en attente">
+      {enCours && (
+        <Carte titre="Analyse en cours sur le serveur">
           <ThemedText themeColor="textSecondary">
-            {repas.erreur_analyse ? `L'analyse a échoué : ${repas.erreur_analyse}.` : "L'analyse n'est pas encore faite."} Ce
-            Repas n'est pas compté dans les jauges.
+            L&apos;IA analyse ce Repas, ça peut prendre une à deux minutes. Tu peux quitter cet écran : le résultat
+            s&apos;enregistrera tout seul.
           </ThemedText>
         </Carte>
+      )}
+      {!enCours && repas.statut === "analyse" && etat.etat === "echouee" && (
+        <ThemedText themeColor="textSecondary">
+          La dernière analyse a échoué : {etat.raison}. Les valeurs ci-dessous sont celles d&apos;avant.
+        </ThemedText>
+      )}
+
+      {repas.statut === "en_attente" ? (
+        !enCours && (
+          <Carte titre="Analyse en attente">
+            <ThemedText themeColor="textSecondary">
+              {etat.etat === "echouee" ? `L'analyse a échoué : ${etat.raison}.` : "L'analyse n'est pas encore faite."} Ce
+              Repas n'est pas compté dans les jauges.
+            </ThemedText>
+          </Carte>
+        )
       ) : (
         <>
           <Carte titre="Total">
@@ -204,7 +242,7 @@ export default function DetailRepas() {
           libelle={precision.trim() ? "Relancer l'analyse avec cette précision" : "Relancer l'analyse"}
           onPress={() => relancer(false)}
           enCours={relance === "analyse"}
-          desactive={relance === "web"}
+          desactive={relance === "web" || enCours}
         />
         {(repas.statut === "analyse" || repas.erreur_analyse) && (
           <>
@@ -217,7 +255,7 @@ export default function DetailRepas() {
               variante="secondaire"
               onPress={() => relancer(true)}
               enCours={relance === "web"}
-              desactive={relance === "analyse"}
+              desactive={relance === "analyse" || enCours}
             />
           </>
         )}

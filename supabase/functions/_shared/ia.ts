@@ -600,8 +600,9 @@ export function modelesParTache(
 const LIMITES = {
   // Une Edge Function a 150 s au plus : le délai laisse le temps de lire et d'enregistrer avant. La réflexion est
   // réduite : par défaut, le Rendez-vous du samedi était coupé par la limite de tokens. L'analyse (avec la table FAO,
-  // ~17 000 tokens lus) a pris jusqu'à 47 s en usage réel et dépassé 50 s deux fois sur cinq le 10/12 : 110 s.
-  analyse: { tokensMax: 4_000, effortDeReflexion: "low", delaiMs: 110_000 },
+  // ~17 000 tokens lus) a pris jusqu'à 47 s en usage réel et dépassé 50 s deux fois sur cinq le 10/12. Elle tourne
+  // en tâche de fond (l'app ne l'attend pas) : 130 s, le plus possible sous les 150 s d'une Edge Function.
+  analyse: { tokensMax: 4_000, effortDeReflexion: "low", delaiMs: 130_000 },
   redaction: { tokensMax: 16_000, effortDeReflexion: "low", delaiMs: 110_000 },
 };
 

@@ -1,8 +1,11 @@
 // Analyse un Repas par l'IA et enregistre directement ses Constituants, son Commentaire et son Indice de confiance
 // (ADR 0003, ticket 36a).
 // Entrée : POST { repas_id }. Toutes les lectures et écritures passent par la session de l'appelant (RLS).
+// Répond 202 tout de suite : l'analyse continue en tâche de fond et l'app lit son état sur le Repas
+// (noyau/etat-de-l-analyse.ts).
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
+  etatDeLAnalyse,
   NUTRIMENTS,
   NUTRIMENTS_AVEC_OBJECTIF,
   objectifsRestants,
@@ -12,11 +15,12 @@ import {
   type Constituant,
   type ObjectifsJournaliers,
   type PlatCuisine,
+  type TypeDeRepas,
   type ValeursNutritionnelles,
 } from "../../../noyau/index.ts";
 import { clePublique } from "../_shared/cles.ts";
 import { iaDepuisEnvironnement, type PhotoDuRepas } from "../_shared/ia.ts";
-import { messageDEchecIA, raisonPourLUtilisateur } from "../_shared/openrouter.ts";
+import { raisonPourLUtilisateur } from "../_shared/openrouter.ts";
 import { choixDesModeles } from "../_shared/modeles.ts";
 import { reglesActives } from "../_shared/regles.ts";
 
@@ -107,12 +111,20 @@ Deno.serve(async (requete) => {
     auth: { persistSession: false },
   });
 
-  const { data: repas } = await supabase
+  const { data: repas, error: erreurDeLecture } = await supabase
     .from("repas")
-    .select("id, description, photo_chemin, precision, type_repas, journee, statut, plat_cuisine_id")
+    .select(
+      "id, description, photo_chemin, precision, type_repas, journee, statut, plat_cuisine_id, erreur_analyse, " +
+        "analyse_lancee_le",
+    )
     .eq("id", repasId)
-    .maybeSingle();
+    .maybeSingle<RepasDemande>();
+  if (erreurDeLecture) return Response.json({ erreur: "La base ne répond pas, réessaie plus tard." }, { status: 500 });
   if (!repas) return Response.json({ erreur: "Repas introuvable" }, { status: 404 });
+  // Une analyse déjà en cours n'est pas relancée (elle serait payée deux fois) : l'app attend son résultat.
+  if (etatDeLAnalyse(repas, new Date()).etat === "en_cours") {
+    return Response.json({ repas_id: repas.id, statut: "en_cours" }, { status: 202 });
+  }
 
   // « Vérifier sur le web » (ticket 30) : seulement sur demande, et au plus 10 fois sur 24 heures. Réservée une fois
   // le Repas trouvé ; une analyse qui échoue ensuite reste comptée (l'appel à l'IA a pu être payé).
@@ -128,6 +140,34 @@ Deno.serve(async (requete) => {
     }
   }
 
+  // Lancée : l'app voit l'analyse en cours. Une erreur d'un essai précédent est effacée.
+  const lancement = await supabase
+    .from("repas")
+    .update({ analyse_lancee_le: new Date().toISOString(), erreur_analyse: null })
+    .eq("id", repas.id);
+  if (lancement.error) return Response.json({ erreur: "La base ne répond pas, réessaie plus tard." }, { status: 500 });
+
+  // L'analyse continue après la réponse (tâche de fond) : l'app n'attend pas l'IA, qui peut prendre plus d'une
+  // minute, et le résultat s'enregistre même si le téléphone ferme l'app ou perd le réseau.
+  EdgeRuntime.waitUntil(analyserEtEnregistrer(supabase, repas, verificationSurLeWeb));
+  return Response.json({ repas_id: repas.id, statut: "en_cours" }, { status: 202 });
+});
+
+declare const EdgeRuntime: { waitUntil(tache: Promise<unknown>): void };
+
+type RepasDemande = RepasAAnalyser & {
+  description: string;
+  photo_chemin: string | null;
+  precision: string | null;
+  type_repas: TypeDeRepas;
+  plat_cuisine_id: string | null;
+  statut: "en_attente" | "analyse";
+  erreur_analyse: string | null;
+  analyse_lancee_le: string | null;
+};
+
+/** L'analyse elle-même, en tâche de fond : elle se termine en effaçant `analyse_lancee_le`, réussie ou non. */
+async function analyserEtEnregistrer(supabase: SupabaseClient, repas: RepasDemande, verificationSurLeWeb: boolean) {
   try {
     const actuels = await constituantsActuels(supabase, repas);
     const platCuisine = await platCuisineDuRepas(supabase, repas.plat_cuisine_id);
@@ -150,13 +190,12 @@ Deno.serve(async (requete) => {
       p_confiance: plafonnerLaConfiance(analyse.confiance, platCuisine),
     });
     if (error) throw new Error(error.message);
-    return Response.json({ repas_id: repas.id, statut: "analyse" });
+    await supabase.from("repas").update({ analyse_lancee_le: null }).eq("id", repas.id);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error("analyser-repas :", message);
     // Sur le Repas, la raison lisible (affichée dans sa fiche) ; le détail technique reste dans les journaux.
     const raison = raisonPourLUtilisateur(e) ?? "erreur interne, réessaie plus tard";
-    await supabase.from("repas").update({ erreur_analyse: raison }).eq("id", repas.id);
-    return Response.json({ erreur: messageDEchecIA("L'analyse", e) }, { status: 502 });
+    await supabase.from("repas").update({ erreur_analyse: raison, analyse_lancee_le: null }).eq("id", repas.id);
   }
-});
+}

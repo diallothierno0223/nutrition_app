@@ -27,16 +27,16 @@ describe("vérifier sur le web", () => {
   it("ajoute les sources consultées à la fin du Commentaire ; une analyse ordinaire n'en a pas", async () => {
     const repasId = await creerRepas(moi.client, "Mafé au poulet");
 
-    expect((await analyser(moi, repasId)).status).toBe(200);
+    expect((await analyser(moi, repasId)).status).toBe(202);
     expect(await commentaireDe(moi, repasId)).not.toContain("Sources :");
 
-    expect((await verifierSurLeWeb(moi, repasId)).status).toBe(200);
+    expect((await verifierSurLeWeb(moi, repasId)).status).toBe(202);
     expect(await commentaireDe(moi, repasId)).toMatch(/\n\nSources :\n- Source factice : https:\/\/exemple\.org\/mafe$/);
   });
 
   it("refuse la 11e vérification en 24 heures, avec un message clair, sans toucher au Repas", async () => {
     const repasId = await creerRepas(autre.client, "Sauce graine");
-    for (let i = 0; i < 10; i++) expect((await verifierSurLeWeb(autre, repasId)).status).toBe(200);
+    for (let i = 0; i < 10; i++) expect((await verifierSurLeWeb(autre, repasId)).status).toBe(202);
     await analyser(autre, repasId);
     const avant = await commentaireDe(autre, repasId);
 
@@ -46,8 +46,8 @@ describe("vérifier sur le web", () => {
     expect(await commentaireDe(autre, repasId)).toBe(avant);
 
     // Le plafond est propre à chaque utilisateur, et une analyse ordinaire reste possible.
-    expect((await analyser(autre, repasId)).status).toBe(200);
-    expect((await verifierSurLeWeb(moi, await creerRepas(moi.client, "Attiéké"))).status).toBe(200);
+    expect((await analyser(autre, repasId)).status).toBe(202);
+    expect((await verifierSurLeWeb(moi, await creerRepas(moi.client, "Attiéké"))).status).toBe(202);
   });
 
   it("n'ouvre pas le compteur sans compte", async () => {

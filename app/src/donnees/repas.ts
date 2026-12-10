@@ -1,7 +1,15 @@
 // Accès aux Repas depuis l'app. L'analyse est faite et enregistrée côté serveur (ADR 0003).
 import { randomUUID } from "expo-crypto";
 
-import { NUTRIMENTS, journeeDe, typeDeRepas, type Constituant, type NiveauDeConfiance, type TypeDeRepas } from "@noyau";
+import {
+  NUTRIMENTS,
+  etatDeLAnalyse,
+  journeeDe,
+  typeDeRepas,
+  type Constituant,
+  type NiveauDeConfiance,
+  type TypeDeRepas,
+} from "@noyau";
 
 import { conserverPhotoEnAttente, deposerPhoto, retirerPhoto, type PhotoChoisie } from "@/donnees/photos";
 import { messageDeLaFonction } from "@/lib/fonctions";
@@ -35,7 +43,14 @@ export type Repas = {
   confiance_a_preciser?: string | null;
   /** Le Plat cuisiné dont ce Repas est une part (ticket 36c) ; null sinon, absent d'une valeur mise en cache avant. */
   plat_cuisine_id?: string | null;
+  /** Analyse en cours sur le serveur depuis ce moment (null sinon) ; absent d'une valeur mise en cache avant. */
+  analyse_lancee_le?: string | null;
 };
+
+/** L'état de l'analyse du Repas (en cours sur le serveur, faite, échouée…), d'après le noyau. */
+export function etatDeLAnalyseDuRepas(repas: Repas, maintenant = new Date()) {
+  return etatDeLAnalyse({ ...repas, analyse_lancee_le: repas.analyse_lancee_le ?? null }, maintenant);
+}
 
 export type ConstituantEnregistre = Constituant & { id: string; position: number };
 
@@ -98,19 +113,30 @@ export async function saisirRepas(
     return { id, erreurDAnalyse: null };
   }
 
-  const { reussie, horsLigne, erreur } = await analyserRepas(id);
+  const { reussie, enCours, horsLigne, erreur } = await analyserRepas(id);
   // Le réseau a lâché entre l'enregistrement et l'analyse : l'analyse est mise en file, elle partira toute seule.
   if (!reussie && horsLigne) {
     await envoyer({ type: "repas_en_attente", id, description: description.trim(), photoLocale: null, ...moment });
   }
-  return { id, erreurDAnalyse: reussie || horsLigne ? null : (erreur ?? "L'analyse a échoué, réessaie plus tard.") };
+  // En cours sur le serveur : pas une erreur, la fiche du Repas montre l'analyse en cours puis son résultat.
+  const echec = !reussie && !enCours && !horsLigne;
+  return { id, erreurDAnalyse: echec ? (erreur ?? "L'analyse a échoué, réessaie plus tard.") : null };
 }
 
-type ResultatDAnalyse = { reussie: boolean; horsLigne: boolean; erreur: string | null };
+/**
+ * `enCours` : l'analyse continue sur le serveur au-delà de l'attente ; son résultat s'enregistrera tout seul et la
+ * fiche du Repas le montrera.
+ */
+type ResultatDAnalyse = { reussie: boolean; enCours: boolean; horsLigne: boolean; erreur: string | null };
+
+/** Le temps que l'app attend le résultat avant de dire que l'analyse continue sur le serveur. */
+export const ATTENTE_DE_L_ANALYSE_MS = 10_000;
+const INTERVALLE_DE_SUIVI_MS = 1_500;
 
 /**
- * Lance (ou relance) l'analyse. En cas d'échec, le Repas reste en attente et la raison est notée dessus ; `erreur`
- * est le message de la fonction à afficher (« L'analyse a échoué : crédit OpenRouter épuisé… »), s'il y en a un.
+ * Lance (ou relance) l'analyse. Le serveur répond tout de suite et analyse en tâche de fond : on suit l'état du
+ * Repas au plus 10 s. En cas d'échec, la raison est notée sur le Repas ; `erreur` est le message à afficher
+ * (« L'analyse a échoué : crédit OpenRouter épuisé… »), s'il y en a un.
  */
 export async function analyserRepas(
   repasId: string,
@@ -119,14 +145,36 @@ export async function analyserRepas(
   const { error } = await supabase.functions.invoke("analyser-repas", {
     body: { repas_id: repasId, ...(options.verifierSurLeWeb && { verifier_sur_le_web: true }) },
   });
-  if (!error) return { reussie: true, horsLigne: false, erreur: null };
-  console.warn("analyser-repas :", error.message);
-  return { reussie: false, horsLigne: estErreurReseau(error), erreur: await messageDeLaFonction(error) };
+  if (error) {
+    console.warn("analyser-repas :", error.message);
+    return { reussie: false, enCours: false, horsLigne: estErreurReseau(error), erreur: await messageDeLaFonction(error) };
+  }
+  return suivreLAnalyse(repasId);
+}
+
+async function suivreLAnalyse(repasId: string): Promise<ResultatDAnalyse> {
+  const fin = Date.now() + ATTENTE_DE_L_ANALYSE_MS;
+  while (Date.now() < fin) {
+    await new Promise((suite) => setTimeout(suite, INTERVALLE_DE_SUIVI_MS));
+    // Une lecture ratée (réseau) n'arrête pas l'analyse : elle continue sur le serveur, on réessaie.
+    const { data } = await supabase
+      .from("repas")
+      .select("statut, erreur_analyse, analyse_lancee_le")
+      .eq("id", repasId)
+      .maybeSingle<Pick<Repas, "statut" | "erreur_analyse" | "analyse_lancee_le">>();
+    if (!data) continue;
+    const { etat, raison } = etatDeLAnalyse({ ...data, analyse_lancee_le: data.analyse_lancee_le ?? null }, new Date());
+    if (etat === "faite") return { reussie: true, enCours: false, horsLigne: false, erreur: null };
+    if (etat === "echouee") {
+      return { reussie: false, enCours: false, horsLigne: false, erreur: `L'analyse a échoué : ${raison}.` };
+    }
+  }
+  return { reussie: false, enCours: true, horsLigne: false, erreur: null };
 }
 
 const COLONNES_REPAS =
   "id, mange_le, journee, type_repas, description, photo_chemin, precision, statut, commentaire, erreur_analyse, " +
-  "confiance, confiance_raison, confiance_a_preciser, plat_cuisine_id";
+  "confiance, confiance_raison, confiance_a_preciser, plat_cuisine_id, analyse_lancee_le";
 const CHAMPS_CONSTITUANT = ["nom", "quantite", "unite", "equivalent_cuisine", ...NUTRIMENTS] as const;
 const COLONNES_CONSTITUANT = ["id", "position", ...CHAMPS_CONSTITUANT].join(", ");
 
@@ -223,6 +271,7 @@ function versRepasDetaille(r: RepasEnFile): RepasDetaille {
     confiance_raison: r.confiance?.raison ?? null,
     confiance_a_preciser: null,
     plat_cuisine_id: null,
+    analyse_lancee_le: null,
     constituants: r.constituants.map((c, position) => ({ ...c, id: `${r.id}-${position}`, position })),
     enFile: true,
     photoLocale: r.photoLocale,

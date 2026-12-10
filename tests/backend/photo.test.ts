@@ -50,7 +50,7 @@ describe("saisie par photo", () => {
     const repasId = await creerRepasPhoto(moi, chemin, "cuit à l'huile de palme");
 
     const reponse = await analyser(moi, repasId);
-    expect(reponse.status).toBe(200);
+    expect(reponse.status).toBe(202);
 
     const { data: repas } = await moi.client.from("repas").select("statut, commentaire, photo_chemin").eq("id", repasId).single();
     expect(repas?.statut).toBe("analyse");
@@ -63,7 +63,7 @@ describe("saisie par photo", () => {
     const repasId = await creerRepasPhoto(moi, await deposerPhoto(moi));
     await analyser(moi, repasId);
 
-    expect((await analyser(moi, repasId)).status).toBe(200);
+    expect((await analyser(moi, repasId)).status).toBe(202);
     const { data: repas } = await moi.client.from("repas").select("commentaire").eq("id", repasId).single();
     expect(repas?.commentaire).toContain(`Photo reçue (${PHOTO.length} octets)`);
   });
@@ -71,7 +71,7 @@ describe("saisie par photo", () => {
   it("accepte une photo sans note", async () => {
     const repasId = await creerRepasPhoto(moi, await deposerPhoto(moi));
 
-    expect((await analyser(moi, repasId)).status).toBe(200);
+    expect((await analyser(moi, repasId)).status).toBe(202);
   });
 
   it("refuse un Repas sans description ni photo", async () => {

@@ -38,7 +38,7 @@ describe("correction d'un Repas", () => {
     await moi.client.from("constituants").delete().eq("id", riz.id);
 
     await moi.client.from("repas").update({ precision: "j'ai ajouté une cuillère d'huile" }).eq("id", repasId);
-    expect((await analyser(moi, repasId)).status).toBe(200);
+    expect((await analyser(moi, repasId)).status).toBe(202);
 
     const { data: repas } = await moi.client.from("repas").select("commentaire").eq("id", repasId).single();
     expect(repas?.commentaire).toContain("Précision : j'ai ajouté une cuillère d'huile");

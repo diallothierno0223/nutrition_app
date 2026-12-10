@@ -33,7 +33,7 @@ describe("analyser-repas", () => {
     const repasId = await creerRepas(moi.client, "Mafé au poulet avec du riz");
 
     const reponse = await analyser(moi, repasId);
-    expect(reponse.status).toBe(200);
+    expect(reponse.status).toBe(202);
 
     const { data: repas } = await moi.client.from("repas").select("statut, commentaire").eq("id", repasId).single();
     expect(repas?.statut).toBe("analyse");

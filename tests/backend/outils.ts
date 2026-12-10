@@ -14,13 +14,28 @@ export async function creerRepas(client: SupabaseClient, description: string, jo
   return data.id as string;
 }
 
+/**
+ * Demande l'analyse : la fonction répond 202 tout de suite et analyse en tâche de fond. On attend ensuite la fin
+ * (analyse_lancee_le effacé), comme l'app, pour que le test lise le résultat.
+ */
 export async function analyser(utilisateur: UtilisateurDeTest, repasId: string, options: { verifierSurLeWeb?: boolean } = {}) {
   const { data } = await utilisateur.client.auth.getSession();
-  return fetch(`${statutLocal().API_URL}/functions/v1/analyser-repas`, {
+  const reponse = await fetch(`${statutLocal().API_URL}/functions/v1/analyser-repas`, {
     method: "POST",
     headers: { Authorization: `Bearer ${data.session?.access_token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ repas_id: repasId, ...(options.verifierSurLeWeb && { verifier_sur_le_web: true }) }),
   });
+  if (reponse.status === 202) await attendreLaFinDeLAnalyse(utilisateur.client, repasId);
+  return reponse;
+}
+
+async function attendreLaFinDeLAnalyse(client: SupabaseClient, repasId: string) {
+  for (let essai = 0; essai < 100; essai++) {
+    const { data } = await client.from("repas").select("analyse_lancee_le").eq("id", repasId).single();
+    if (!data?.analyse_lancee_le) return;
+    await new Promise((fin) => setTimeout(fin, 100));
+  }
+  throw new Error("l'analyse en tâche de fond ne s'est pas terminée en 10 s");
 }
 
 /** « Remplir avec l'IA » (ticket 37) : la lecture d'un Plat cuisiné dicté. Sans utilisateur, l'appel part sans session. */
@@ -41,6 +56,6 @@ export function verifierSurLeWeb(utilisateur: UtilisateurDeTest, repasId: string
 export async function creerRepasAnalyse(utilisateur: UtilisateurDeTest, description: string, journee?: string) {
   const repasId = await creerRepas(utilisateur.client, description, journee);
   const reponse = await analyser(utilisateur, repasId);
-  if (reponse.status !== 200) throw new Error(`analyse impossible : ${reponse.status}`);
+  if (reponse.status !== 202) throw new Error(`analyse impossible : ${reponse.status}`);
   return repasId;
 }

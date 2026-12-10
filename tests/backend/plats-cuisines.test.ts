@@ -204,7 +204,7 @@ describe("Plats cuisinés", () => {
   it("analyser-repas estime la part d'après la marmite : haute avec le poids cuit, moyenne sans", async () => {
     const pese = await platCuisine(moi.client);
     const repasPese = await part(moi.client, pese);
-    expect((await analyser(moi, repasPese)).status).toBe(200);
+    expect((await analyser(moi, repasPese)).status).toBe(202);
     const { data: avecPoids } = await moi.client.from("repas").select("confiance, commentaire").eq("id", repasPese).single();
     expect(avecPoids?.confiance).toBe("haute");
     expect(avecPoids?.commentaire).toContain("Plat cuisiné : Mafé");
@@ -212,7 +212,7 @@ describe("Plats cuisinés", () => {
 
     const nonPese = await platCuisine(moi.client, { poids: null });
     const repasNonPese = await part(moi.client, nonPese);
-    expect((await analyser(moi, repasNonPese)).status).toBe(200);
+    expect((await analyser(moi, repasNonPese)).status).toBe(202);
     const { data: sansPoids } = await moi.client.from("repas").select("confiance").eq("id", repasNonPese).single();
     expect(sansPoids?.confiance).toBe("moyenne");
   });
