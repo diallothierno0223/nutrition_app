@@ -174,6 +174,10 @@ export function lireReponse(corps: unknown): ReponseOpenRouter {
 }
 
 export async function appelerOpenRouter(d: DemandeOpenRouter, envoyer: typeof fetch = fetch): Promise<ReponseOpenRouter> {
+  const delaiDepasse = (e: unknown) => {
+    if (e instanceof Error && e.name === "TimeoutError") throw new EchecIA(`Aucune réponse en ${d.delaiMs / 1000} s.`);
+    throw e;
+  };
   let reponse: Response;
   try {
     reponse = await envoyer(URL_OPENROUTER, {
@@ -189,8 +193,7 @@ export async function appelerOpenRouter(d: DemandeOpenRouter, envoyer: typeof fe
       signal: AbortSignal.timeout(d.delaiMs),
     });
   } catch (e) {
-    if (e instanceof Error && e.name === "TimeoutError") throw new EchecIA(`Aucune réponse en ${d.delaiMs / 1000} s.`);
-    throw e;
+    return delaiDepasse(e);
   }
   if (!reponse.ok) {
     // Toute la liste de modèles a échoué : OpenRouter renvoie l'erreur du dernier. Le détail va dans les journaux.
@@ -198,7 +201,8 @@ export async function appelerOpenRouter(d: DemandeOpenRouter, envoyer: typeof fe
     throw new EchecIA(`Aucun modèle n'a pu répondre (${reponse.status}).`, raisonDuStatut(reponse.status));
   }
   // Modèle et consommation journalisés avant la lecture : une réponse coupée ou invalide garde aussi sa trace.
-  const corps = (await reponse.json()) as { model?: string; usage?: unknown };
+  // OpenRouter envoie les en-têtes tout de suite et fait attendre le corps : le délai peut tomber pendant sa lecture.
+  const corps = (await reponse.json().catch(delaiDepasse)) as { model?: string; usage?: unknown };
   console.info(`OpenRouter : ${d.nomDuSchema} par ${corps.model ?? "inconnu"}`, JSON.stringify(corps.usage ?? null));
   return lireReponse(corps);
 }

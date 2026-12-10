@@ -557,4 +557,17 @@ describe("OpenRouter", () => {
       "le modèle a renvoyé une réponse vide",
     );
   });
+
+  it("un délai dépassé pendant la lecture de la réponse est un échec de l'IA, pas une erreur interne", async () => {
+    // OpenRouter envoie les en-têtes tout de suite puis fait attendre le corps : le délai tombe pendant sa lecture.
+    const corpsTropLent = (async () => {
+      const reponse = new Response("{}", { status: 200 });
+      reponse.json = () => Promise.reject(new DOMException("Signal timed out.", "TimeoutError"));
+      return reponse;
+    }) as unknown as typeof fetch;
+
+    const echec = await appelerOpenRouter(demande, corpsTropLent).catch((e: unknown) => e);
+    expect(echec).toBeInstanceOf(EchecIA);
+    expect((echec as Error).message).toMatch(/^Aucune réponse en \d+ s\.$/);
+  });
 });
